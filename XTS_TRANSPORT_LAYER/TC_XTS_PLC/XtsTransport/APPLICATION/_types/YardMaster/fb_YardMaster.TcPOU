@@ -188,6 +188,7 @@ VAR_INST
 
   _nIdx       : UINT;
   _eInstance  : E_INSTANCE;
+  _nRep       : uint;
 END_VAR
 ]]></Declaration>
       <Implementation>
@@ -211,6 +212,7 @@ OF
   E_PROGRESS.PROGRESS_INIT:     // startup procedure for your application
     IF Execute
     THEN
+      _nRep                     := 0;
       _nIdx                     := 1;
       _eState                   := E_PROGRESS.PROGRESS_BUSY;
   
@@ -229,8 +231,9 @@ OF
   E_PROGRESS.PROGRESS_BUSY:
     _XtsTransportCtrl.Cmd                 := E_XTS_TRANSPORT_CTRL.CMD_GROUP_CLEAR;
 
-    IF (_XtsTransportState.State > TO_UINT(E_PROGRESS.PROGRESS_ERROR))
+    IF (_XtsTransportState.State > E_XTS_TRANSPORT_STATE.TRANSPORT_GROUP_CLEAR + TO_UINT(E_PROGRESS.PROGRESS_WORKING))
     THEN
+      _XtsTransportCtrl.Cmd               := E_XTS_TRANSPORT_CTRL.CMD_NULL;
       _eState                             := E_PROGRESS.PROGRESS_PREPARE;
     END_IF
   //---------------------------------------------------------------------------------------------------------------
@@ -238,8 +241,9 @@ OF
   E_PROGRESS.PROGRESS_PREPARE:
     _XtsTransportCtrl.Cmd                 := E_XTS_TRANSPORT_CTRL.CMD_MOVER_STOP;
 
-    IF (_XtsTransportState.State > TO_UINT(E_PROGRESS.PROGRESS_ERROR))
+    IF (_XtsTransportState.State > E_XTS_TRANSPORT_STATE.TRANSPORT_MOVER_STOP + TO_UINT(E_PROGRESS.PROGRESS_WORKING))
     THEN
+      _XtsTransportCtrl.Cmd               := E_XTS_TRANSPORT_CTRL.CMD_NULL;
       _eState                             := E_PROGRESS.PROGRESS_STARTUP;
     END_IF
   //---------------------------------------------------------------------------------------------------------------
@@ -249,8 +253,13 @@ OF
 
     IF (_XtsTransportState.State = E_XTS_TRANSPORT_STATE.TRANSPORT_GROUP_CLEAR + E_PROGRESS.PROGRESS_ERROR)
     THEN
-      _eState                             := E_PROGRESS.PROGRESS_ERROR;
-
+      IF (_nRep < 3)
+      THEN
+        _XtsTransportCtrl.Cmd             := E_XTS_TRANSPORT_CTRL.CMD_NULL;
+        _nRep                             := _nRep + 1;
+      ELSE
+        _eState                           := E_PROGRESS.PROGRESS_ERROR;
+      END_IF
     ELSIF (_XtsTransportState.State = E_XTS_TRANSPORT_STATE.TRANSPORT_GROUP_CLEAR + E_PROGRESS.PROGRESS_DONE)
     THEN 
       _eState                             := E_PROGRESS.PROGRESS_CHECK;
@@ -412,6 +421,7 @@ END_VAR
 VAR_INST
   _nErrorId   : UDINT;
   _eState     : E_PROGRESS;
+  _nRep       : uint;
 END_VAR
 ]]></Declaration>
       <Implementation>
@@ -433,6 +443,7 @@ OF
   E_PROGRESS.PROGRESS_INIT:
     IF Execute
     THEN
+      _nRep                     := 0;
       _nErrorId                 := 0;
 
       _XtsTransportCtrl.Cmd     := E_XTS_TRANSPORT_CTRL.CMD_NULL;
@@ -476,11 +487,18 @@ OF
   E_PROGRESS.PROGRESS_CHECK:
     IF (_XtsTransportState.State = E_XTS_TRANSPORT_STATE.TRANSPORT_MOVER_DISABLE + E_PROGRESS.PROGRESS_ERROR)
     THEN
-      _eState                   := E_PROGRESS.PROGRESS_ERROR;
+      IF (_nRep < 3)
+      THEN
+        _XtsTransportCtrl.Cmd   := E_XTS_TRANSPORT_CTRL.CMD_NULL;
+        _eState                 := E_PROGRESS.PROGRESS_BUSY;
+        _nRep                   := _nRep + 1;
+      ELSE
+        _eState                 := E_PROGRESS.PROGRESS_ERROR;
+      END_IF
 
       _stMsg.eType              := E_MessageType.eMessageError;
       _stMsg.eSubdevice         := e_Subdevice.Application_Disable;
-      _stMsg.iErrorNumber       := 0;
+      _stMsg.iErrorNumber       := _nRep;
       _stMsg.sText              := concat(TO_STRING(_eState), ': ');
       f_MessageSet(_stMsg);
 
@@ -961,7 +979,15 @@ END_VAR
       <LineId Id="1" Count="49" />
     </LineIds>
     <LineIds Name="fb_YardMaster.Clear">
-      <LineId Id="95" Count="105" />
+      <LineId Id="95" Count="19" />
+      <LineId Id="202" Count="0" />
+      <LineId Id="115" Count="19" />
+      <LineId Id="211" Count="0" />
+      <LineId Id="135" Count="8" />
+      <LineId Id="212" Count="0" />
+      <LineId Id="144" Count="8" />
+      <LineId Id="204" Count="6" />
+      <LineId Id="155" Count="45" />
       <LineId Id="94" Count="0" />
     </LineIds>
     <LineIds Name="fb_YardMaster.Cmd">
@@ -974,7 +1000,16 @@ END_VAR
       <LineId Id="1" Count="1" />
     </LineIds>
     <LineIds Name="fb_YardMaster.Disable">
-      <LineId Id="1" Count="87" />
+      <LineId Id="1" Count="17" />
+      <LineId Id="95" Count="0" />
+      <LineId Id="19" Count="42" />
+      <LineId Id="89" Count="1" />
+      <LineId Id="96" Count="0" />
+      <LineId Id="62" Count="0" />
+      <LineId Id="91" Count="1" />
+      <LineId Id="94" Count="0" />
+      <LineId Id="93" Count="0" />
+      <LineId Id="63" Count="25" />
     </LineIds>
     <LineIds Name="fb_YardMaster.Enable">
       <LineId Id="1" Count="112" />
