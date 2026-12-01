@@ -187,7 +187,7 @@ VAR
   _stProcessData          : ST_PROCESS_DATA;
 
   {attribute 'displaymode':='bin'}
-  _wTargetMask            : ARRAY[1..SIZEOF(T_PROCESS)*8] OF BYTE; // bits for PosStop[] to use in XtsStation of target process
+  _wTargetMask            : BYTE; // bits for PosStop[] to use in XtsStation of target process
 
   // position window within which a mover must be for the instance to react
   // value in abs modulo axis value

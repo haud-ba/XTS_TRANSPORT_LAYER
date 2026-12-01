@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.20">
+<TcPlcObject Version="1.1.0.1">
   <POU Name="fb_StationCollector" Id="{fb7df8b8-1eac-4049-a4a5-f4c9492ecaee}" SpecialFunc="None">
     <Declaration><![CDATA[//---------------------------------------------------------------------------------------------------------------
 //
@@ -739,8 +739,7 @@ To_T_Process      := wtmp;]]></ST>
       <LineId Id="32" Count="24" />
     </LineIds>
     <LineIds Name="fb_StationCollector.GetFirstMoverInRange">
-      <LineId Id="3" Count="20" />
-      <LineId Id="2" Count="0" />
+      <LineId Id="1" Count="21" />
     </LineIds>
     <LineIds Name="fb_StationCollector.GetMoverInStation">
       <LineId Id="1" Count="14" />
@@ -761,8 +760,7 @@ To_T_Process      := wtmp;]]></ST>
       <LineId Id="1" Count="1" />
     </LineIds>
     <LineIds Name="fb_StationCollector.States">
-      <LineId Id="212" Count="209" />
-      <LineId Id="211" Count="0" />
+      <LineId Id="1" Count="210" />
     </LineIds>
     <LineIds Name="fb_StationCollector.StationCount.Get">
       <LineId Id="1" Count="2" />

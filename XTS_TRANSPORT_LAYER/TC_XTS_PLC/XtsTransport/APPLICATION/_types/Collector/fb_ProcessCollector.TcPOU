@@ -34,12 +34,12 @@ VAR
 
   // ctrl words for XtsStations
   {attribute 'displaymode':='bin'}
-  _wActivateStation     : T_PROCESS;  // bits enable XtsStations in this process, that's what drives me
+  _wActivateStation     : T_PROCESS;  // bits enable XtsStations in this process
 
   // ctrl data for used target XtsStations in target process
   {attribute 'displaymode':='bin'}
-  _wTargetMask          : ARRAY[1..SIZEOF(T_PROCESS)*8] OF BYTE;    // mask for multiple PosStop in target
-  _rTargetOffset        : ARRAY[1..SIZEOF(T_PROCESS)*8] OF LREAL;   // dyn offset for mulriple PosStop in target
+  _wTargetMask          : BYTE;                                     // one mask for multiple PosStop[i] in target
+  _rTargetOffset        : ARRAY[1..SIZEOF(T_PROCESS)*8] OF LREAL;   // dyn offset for multiple PosStop in target
 
   _nTargetIndex         : ARRAY[1..SIZEOF(T_PROCESS)*8] OF USINT;   // index of XtsStation in target process
 
@@ -172,7 +172,7 @@ DO
 
     //-------------------------------------------------------------------------
     E_STATION_STATE.STATION_PROCESS_DONE:
-      _stStationCtrl[_idx].nMask          :=          _wTargetMask  [1+_idx - _nStationFirst];
+      _stStationCtrl[_idx].nMask          :=          _wTargetMask;
       _stStationCtrl[_idx].rOffset        := TO_REAL( _rTargetOffset[1+_idx - _nStationFirst]);
       _stStationCtrl[_idx].nTargetStation :=          _nTargetIndex [1+_idx - _nStationFirst];
 
@@ -199,7 +199,7 @@ DO
 
     //-------------------------------------------------------------------------
     E_STATION_STATE.STATION_MOVER_OUT:
-      _stStationCtrl[_idx].nMask          :=          _wTargetMask  [1+_idx - _nStationFirst];
+      _stStationCtrl[_idx].nMask          :=          _wTargetMask;
       _stStationCtrl[_idx].rOffset        := TO_REAL( _rTargetOffset[1+_idx - _nStationFirst]);
       _stStationCtrl[_idx].nTargetStation :=          _nTargetIndex [1+_idx - _nStationFirst];
 
@@ -1110,7 +1110,7 @@ END_VAR
       </Set>
     </Property>
     <Property Name="TargetMask" Id="{7f672a90-dcd6-4eda-a33e-01106b60440a}" FolderPath="properties\">
-      <Declaration><![CDATA[PROPERTY TargetMask : ARRAY[1..SIZEOF(T_PROCESS)*8] OF BYTE]]></Declaration>
+      <Declaration><![CDATA[PROPERTY TargetMask : BYTE]]></Declaration>
       <Get Name="Get" Id="{89f13012-c0f2-4a38-94b6-a6ff72643648}">
         <Declaration><![CDATA[VAR
 END_VAR
@@ -1131,13 +1131,13 @@ END_VAR
       </Set>
     </Property>
     <LineIds Name="fb_ProcessCollector">
-      <LineId Id="1" Count="0" />
+      <LineId Id="2" Count="0" />
     </LineIds>
     <LineIds Name="fb_ProcessCollector.ActivateStation.Get">
       <LineId Id="1" Count="1" />
     </LineIds>
     <LineIds Name="fb_ProcessCollector.Controls">
-      <LineId Id="1" Count="135" />
+      <LineId Id="139" Count="135" />
       <LineId Id="138" Count="0" />
     </LineIds>
     <LineIds Name="fb_ProcessCollector.Cycle">

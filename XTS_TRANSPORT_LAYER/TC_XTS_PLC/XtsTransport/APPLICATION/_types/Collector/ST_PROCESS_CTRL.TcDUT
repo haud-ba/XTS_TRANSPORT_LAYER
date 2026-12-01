@@ -7,7 +7,6 @@ STRUCT
   Cmd               : E_PROCESS_CTRL;
   ProcessTarget     : UINT;
   ActivateStation   : T_PROCESS;  // every bit is a XtsStation
-  NestMask          : BYTE;       // every bit is a PosStop in a XtsStation, one mask for all XtsStations, copied to every XtsStation control in process
 END_STRUCT
 END_TYPE
 ]]></Declaration>
