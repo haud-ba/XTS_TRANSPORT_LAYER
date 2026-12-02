@@ -295,14 +295,14 @@ OF
               _stMsg.iErrorNumber             := _nPrc;
               _stMsg.sText                    := concat(TO_STRING(_eStateInstance), ': ');
               _stMsg.sText                    := concat(_stMsg.sText, '_ListResult.stData.wTarget: ');
-              _stMsg.sText                    := concat(_stMsg.sText, _ItfProcessCollector[_nPrc].BitsToString(_stListResult.stData.wTarget));
+              _stMsg.sText                    := concat(_stMsg.sText, _ItfProcessCollector[_nPrc].BitsToString(_stListResult.stData.Target));
               f_MessageSet(_stMsg);
             END_IF
             IF (_MessageLevel = E_MessageType.eMessageBatch)
             THEN
               _stMsg.eType                    := E_MessageType.eMessageBatch;
               _stMsg.eSubdevice               := e_Subdevice.Instance_ProcessByTicket;
-              _stMsg.iErrorNumber             := _stProcessData.wTarget;
+              _stMsg.iErrorNumber             := _stProcessData.Target;
               _stMsg.sText                    := concat(TO_STRING(_eStateProgress), ': ');
               _stMsg.sText                    := concat(_stMsg.sText, TO_STRING(e_message_batch.MSG_BATCH_JOB_STARTED));
               f_MessageSet(_stMsg);
@@ -348,13 +348,13 @@ OF
     OF
       E_PROGRESS.PROGRESS_CHECK:
         // do some plausibility checks on the ticket data
-        IF NOT (_stProcessData.nTargetId > 0) OR
-           NOT (_stProcessData.nTargetId < E_INSTANCE.INSTANCE_MAX) OR
-           NOT (_stProcessData.nTargetId <> _nProcess)
+        IF NOT (_stProcessData.TargetId > 0) OR
+           NOT (_stProcessData.TargetId < E_INSTANCE.INSTANCE_MAX) OR
+           NOT (_stProcessData.TargetId <> _nProcess)
         THEN
           _stMsg.eType                        := E_MessageType.eMessageError;
           _stMsg.eSubdevice                   := e_Subdevice.Instance_ProcessByTicket;
-          _stMsg.iErrorNumber                 := _stProcessData.nProcessId;
+          _stMsg.iErrorNumber                 := _stProcessData.ProcessId;
           _stMsg.sText                        := concat(TO_STRING(_eStateInstance), ': _stProcessData.nProcessId: ');
           _stMsg.sText                        := concat(_stMsg.sText, TO_STRING(E_PROGRESS.PROGRESS_ERROR));
           f_MessageSet(_stMsg);
@@ -364,7 +364,7 @@ OF
           _eStateProgress                     := E_PROGRESS.PROGRESS_BUSY;
         ELSE
           // update target data with ticket data
-          _nTargetOutfeed                     := _stProcessData.nTargetId;
+          _nTargetOutfeed                     := _stProcessData.TargetId;
           _wTargetMask                        := _stProcessData.NestMask;
           _nTargetStationLast                 := _ItfProcessCollector[_nTargetOutfeed].StationLast;
           _nTargetStationFirst                := _ItfProcessCollector[_nTargetOutfeed].StationFirst;
@@ -375,9 +375,9 @@ OF
           THEN
             _stMsg.eType                      := E_MessageType.eMessageInfo;
             _stMsg.eSubdevice                 := e_Subdevice.Instance_ProcessByTicket;
-            _stMsg.iErrorNumber               := _stProcessData.nTargetId;
-            _stMsg.sText                      := concat(TO_STRING(_stProcessData.nProcessId), ': _stProcessData.nTargetId: ');
-            _stMsg.sText                      := concat(_stMsg.sText, TO_STRING(_stProcessData.nTargetId));
+            _stMsg.iErrorNumber               := _stProcessData.TargetId;
+            _stMsg.sText                      := concat(TO_STRING(_stProcessData.ProcessId), ': _stProcessData.nTargetId: ');
+            _stMsg.sText                      := concat(_stMsg.sText, TO_STRING(_stProcessData.TargetId));
             f_MessageSet(_stMsg);
           END_IF
         END_IF
@@ -397,7 +397,7 @@ OF
             E_PROGRESS.PROGRESS_BUSY:     // busy from _State.Result means, waiting for input
               // now the preparation may begin
               _stCollectorCtrl.Cmd               := E_PROCESS_CTRL.PROCESS_ENABLE; // switch on my state machine in _ItfProcessCollector
-              _stCollectorCtrl.ActivateStation   := _stProcessData.wTarget;          // get active stations from list result
+              _stCollectorCtrl.ActivateStation   := _stProcessData.Target;          // get active stations from list result
 
               _eStateInstance                 := E_INSTANCE_STATE.ENABLED;      // go check if my process is switched on
               _eStateProgress                 := E_PROGRESS.PROGRESS_INIT;      // reset substate

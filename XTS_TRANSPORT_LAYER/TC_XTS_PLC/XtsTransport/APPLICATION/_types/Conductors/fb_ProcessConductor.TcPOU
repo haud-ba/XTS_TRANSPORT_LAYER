@@ -179,17 +179,17 @@ OF
             THEN
               _stMsg.eType                    := E_MessageType.eMessageInfo;
               _stMsg.eSubdevice               := e_Subdevice.Instance_ProcessConductor;
-              _stMsg.iErrorNumber             := _ResultTicketList.stData.wTarget;
+              _stMsg.iErrorNumber             := _ResultTicketList.stData.Target;
               _stMsg.sText                    := concat(TO_STRING(_eStateInstance), ': ');
               _stMsg.sText                    := concat(_stMsg.sText, '_ResultTicketList.stData.wTarget: ');
-              _stMsg.sText                    := concat(_stMsg.sText, BitsToString(_ResultTicketList.stData.wTarget));
+              _stMsg.sText                    := concat(_stMsg.sText, BitsToString(_ResultTicketList.stData.Target));
               f_MessageSet(_stMsg);
             END_IF
   
               // list result contains data for target process
             _stProcessData                    := _ResultTicketList.stData;
   
-            IF (_stProcessData.wTarget > 0)
+            IF (_stProcessData.Target > 0)
             THEN
               _eStateProgress                 := E_PROGRESS.PROGRESS_PREPARE;
   
@@ -198,7 +198,7 @@ OF
               THEN
                 _stMsg.eType                  := E_MessageType.eMessageBatch;
                 _stMsg.eSubdevice             := e_Subdevice.Instance_ProcessConductor;
-                _stMsg.iErrorNumber           := _stProcessData.nTargetId;
+                _stMsg.iErrorNumber           := _stProcessData.TargetId;
                 _stMsg.sText                  := concat(TO_STRING(_eStateProgress), ': ');
                 _stMsg.sText                  := concat(_stMsg.sText, TO_STRING(e_message_batch.MSG_BATCH_JOB_STARTED));
                 f_MessageSet(_stMsg);
@@ -220,14 +220,14 @@ OF
             END_IF
   
             // check target mask for entries
-            IF NOT (_stProcessData.wTarget > 0)
+            IF NOT (_stProcessData.Target > 0)
             THEN
               _stMsg.eType                    := E_MessageType.eMessageWarning;
               _stMsg.eSubdevice               := e_Subdevice.Process_LinkedList_CheckData;
               _stMsg.iErrorNumber             := 666;
               _stMsg.sText                    := concat(TO_STRING(_eStateInstance), ': ');
               _stMsg.sText                    := concat(_stMsg.sText, '_ProcessData.wTarget: ');
-              _stMsg.sText                    := concat(_stMsg.sText, BitsToString(_stProcessData.wTarget));
+              _stMsg.sText                    := concat(_stMsg.sText, BitsToString(_stProcessData.Target));
               f_MessageSet(_stMsg);
             END_IF
           END_IF
@@ -237,8 +237,8 @@ OF
     OF
       E_PROGRESS.PROGRESS_PREPARE:
         // check process target plausibility
-        IF NOT (_stProcessData.nProcessId > 0) OR
-           NOT (_stProcessData.nProcessId < E_INSTANCE.INSTANCE_MAX)
+        IF NOT (_stProcessData.ProcessId > 0) OR
+           NOT (_stProcessData.ProcessId < E_INSTANCE.INSTANCE_MAX)
         THEN
           _ResultTicketList                   := _ItfTicketList.RemoveHeadValue();
   
@@ -259,7 +259,7 @@ OF
           _stMsg.iErrorNumber                 := 6666;
           _stMsg.sText                        := concat(TO_STRING(_eStateInstance), ': ');
           _stMsg.sText                        := concat(_stMsg.sText, '_stProcessData.nProcessId: ');
-          _stMsg.sText                        := concat(_stMsg.sText, TO_STRING(_stProcessData.nProcessId));
+          _stMsg.sText                        := concat(_stMsg.sText, TO_STRING(_stProcessData.ProcessId));
           f_MessageSet(_stMsg);
   
         ELSE
@@ -267,9 +267,9 @@ OF
           THEN
             _stMsg.eType                      := E_MessageType.eMessageVerbose;
             _stMsg.eSubdevice                 := e_Subdevice.Instance_ProcessConductor;
-            _stMsg.iErrorNumber               := _stProcessData.nProcessId;
+            _stMsg.iErrorNumber               := _stProcessData.ProcessId;
             _stMsg.sText                      := concat(TO_STRING(_eStateInstance), ': _stProcessData.nProcessId: ');
-            _stMsg.sText                      := concat(_stMsg.sText, TO_STRING(_stProcessData.nProcessId));
+            _stMsg.sText                      := concat(_stMsg.sText, TO_STRING(_stProcessData.ProcessId));
             f_MessageSet(_stMsg);
           END_IF
   
@@ -306,7 +306,7 @@ OF
     OF
       E_PROGRESS.PROGRESS_BUSY:
         // write process ticket, then go back up
-        _WriteResult                          := _ItfProcessList[_stProcessData.nProcessId].AddTailValue(_stProcessData);
+        _WriteResult                          := _ItfProcessList[_stProcessData.ProcessId].AddTailValue(_stProcessData);
 
         IF (_WriteResult.wState <> 0)
         THEN
@@ -329,9 +329,9 @@ OF
           THEN
             _stMsg.eType                      := E_MessageType.eMessageInfo;
             _stMsg.eSubdevice                 := e_Subdevice.Process_LinkedList_AddTail;
-            _stMsg.iErrorNumber               := _stProcessData.nProcessId;
+            _stMsg.iErrorNumber               := _stProcessData.ProcessId;
             _stMsg.sText                      := concat(TO_STRING(_eStateInstance), ': _stProcessData.nProcessId: ');
-            _stMsg.sText                      := concat(_stMsg.sText, TO_STRING(_stProcessData.nProcessId));
+            _stMsg.sText                      := concat(_stMsg.sText, TO_STRING(_stProcessData.ProcessId));
 
             f_MessageSet(_stMsg);
           END_IF
@@ -551,7 +551,7 @@ END_VAR
       </Set>
     </Property>
     <LineIds Name="fb_ProcessConductor">
-      <LineId Id="324" Count="321" />
+      <LineId Id="1290" Count="321" />
       <LineId Id="322" Count="0" />
     </LineIds>
     <LineIds Name="fb_ProcessConductor.BitGet">

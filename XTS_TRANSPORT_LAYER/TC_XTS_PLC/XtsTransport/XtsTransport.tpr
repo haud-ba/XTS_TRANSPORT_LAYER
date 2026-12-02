@@ -1,4 +1,4 @@
-<TcModuleRefactorInfos RefactorCnt="4">
+<TcModuleRefactorInfos RefactorCnt="5">
   <TcModuleRefactorInfo RefactorCnt="1" DateTime="2026-01-12T07:28:56">
     <Renames>
       <RenameTypeItem>
@@ -259,6 +259,25 @@
         <From>GVL_MSG.MessageLevel</From>
         <To>GVL_MSG_XTS.MessageLevel</To>
       </RenameSymbol>
+    </Renames>
+  </TcModuleRefactorInfo>
+  <TcModuleRefactorInfo RefactorCnt="5" DateTime="2026-12-02T07:39:27">
+    <Renames>
+      <RenameTypeItem>
+        <Type>ST_PROCESS_DATA</Type>
+        <From>nProcessId</From>
+        <To>ProcessId</To>
+      </RenameTypeItem>
+      <RenameTypeItem>
+        <Type>ST_PROCESS_DATA</Type>
+        <From>nTargetId</From>
+        <To>TargetId</To>
+      </RenameTypeItem>
+      <RenameTypeItem>
+        <Type>ST_PROCESS_DATA</Type>
+        <From>wTarget</From>
+        <To>Target</To>
+      </RenameTypeItem>
     </Renames>
   </TcModuleRefactorInfo>
 </TcModuleRefactorInfos>
