@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1">
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.20">
   <Itf Name="I_ProcessCollector" Id="{7589abee-4119-43f0-b081-d6343af23b47}">
     <Declaration><![CDATA[INTERFACE I_ProcessCollector
 ]]></Declaration>
@@ -129,7 +129,7 @@ END_VAR
       </Get>
     </Property>
     <Property Name="StationCount" Id="{23808d64-364d-4e23-9804-9da30652acef}" FolderPath="properties station\">
-      <Declaration><![CDATA[PROPERTY StationCount : UINT]]></Declaration>
+      <Declaration><![CDATA[PROPERTY StationCount : INT]]></Declaration>
       <Get Name="Get" Id="{fd9786ec-776b-4017-88f2-94c7d3c2f1b3}">
         <Declaration><![CDATA[]]></Declaration>
       </Get>

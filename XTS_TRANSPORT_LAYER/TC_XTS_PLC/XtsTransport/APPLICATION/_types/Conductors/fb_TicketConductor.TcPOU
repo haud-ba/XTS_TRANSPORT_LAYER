@@ -275,6 +275,7 @@ OF
             f_MessageSet(_stMsg);
 
             _eStateProgress                   := E_PROGRESS.PROGRESS_ERROR;
+            RETURN;
           END_IF
 
           _stMsg.eType                        := E_MessageType.eMessageError;
@@ -284,6 +285,8 @@ OF
           _stMsg.sText                        := concat(_stMsg.sText, '_ResultTicketList.stData.nProcessId: ');
           _stMsg.sText                        := concat(_stMsg.sText, TO_STRING(_ResultTicketList.stData.ProcessId));
           f_MessageSet(_stMsg);
+
+          _eStateProgress                     := E_PROGRESS.PROGRESS_BUSY;
   
         ELSE
           IF (_MessageLevel > E_MessageType.eMessageError)
@@ -340,7 +343,7 @@ OF
           IF (_MessageLevel > E_MessageType.eMessageError)
           THEN
             _stMsg.eType                      := E_MessageType.eMessageInfo;
-            _stMsg.eSubdevice                 := e_Subdevice.Instance_ProcessConductor;
+            _stMsg.eSubdevice                 := e_Subdevice.Instance_TicketConductor;
             _stMsg.iErrorNumber               := _ResultTicketList.stData.ProcessId;
             _stMsg.sText                      := concat(TO_STRING(_eStateInstance), ': _ResultTicketList.stData.nProcessId: ');
             _stMsg.sText                      := concat(_stMsg.sText, TO_STRING(_ResultTicketList.stData.ProcessId));
@@ -495,7 +498,7 @@ Check                     := TRUE;
         <ST><![CDATA[
 IF (_MessageLevel > E_MessageType.eMessageError)
 THEN
-  _stMsg.eSubdevice       := e_Subdevice.Instance_ProcessConductor;
+  _stMsg.eSubdevice       := e_Subdevice.Instance_TicketConductor;
   _stMsg.iErrorNumber     := 0;
   _stMsg.sText            := concat('E_INSTANCE_CMD', '.');
   _stMsg.sText            := concat(_stMsg.sText, TO_STRING(_eCmd));
@@ -598,7 +601,12 @@ END_VAR
       </Set>
     </Property>
     <LineIds Name="fb_TicketConductor">
-      <LineId Id="334" Count="330" />
+      <LineId Id="334" Count="223" />
+      <LineId Id="667" Count="0" />
+      <LineId Id="558" Count="8" />
+      <LineId Id="666" Count="0" />
+      <LineId Id="665" Count="0" />
+      <LineId Id="567" Count="97" />
       <LineId Id="332" Count="0" />
     </LineIds>
     <LineIds Name="fb_TicketConductor.BitGet">

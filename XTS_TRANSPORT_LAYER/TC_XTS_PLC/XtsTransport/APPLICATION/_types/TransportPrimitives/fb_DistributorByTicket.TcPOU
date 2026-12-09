@@ -597,35 +597,16 @@ OF
     CASE _eStateProgress
     OF
       E_PROGRESS.PROGRESS_WORKING:
-        // write process ticket, then go back up
-        //_WriteResult                          := _ItfProcessList[_nTarget].AddTailValue(_stListResult.stData);
+        _eStateProgress                       := E_PROGRESS.PROGRESS_DONE;
 
-        IF (_WriteResult.wState <> 0)
+        IF (_MessageLevel = E_MessageType.eMessageBatch)
         THEN
-          // adding to target list must be successful on the first try
-          // IF you land here, there is something wrong with initialization or configuration of the linked list
-          _eStateProgress                     := E_PROGRESS.PROGRESS_ERROR;
-        ELSE
-          _eStateProgress                     := E_PROGRESS.PROGRESS_DONE;
-
-          IF (_MessageLevel > E_MessageType.eMessageError)
-          THEN
-            _stMsg.eType                      := E_MessageType.eMessageInfo;
-            _stMsg.eSubdevice                 := e_Subdevice.Process_LinkedList_AddTail;
-            _stMsg.iErrorNumber               := _nTarget;
-            _stMsg.sText                      := concat(TO_STRING(_eStateInstance), ': ');
-            _stMsg.sText                      := concat(_stMsg.sText, TO_STRING(_eStateProgress));
-            //f_MessageSet(_stMsg);
-          END_IF
-          IF (_MessageLevel = E_MessageType.eMessageBatch)
-          THEN
-            _stMsg.eType                      := E_MessageType.eMessageBatch;
-            _stMsg.eSubdevice                 := e_Subdevice.Instance_DistributorByTicket;
-            _stMsg.iErrorNumber               := _nPrc;
-            _stMsg.sText                      := concat(TO_STRING(_eStateProgress), ': ');
-            _stMsg.sText                      := concat(_stMsg.sText, TO_STRING(e_message_batch.MSG_BATCH_JOB_DONE));
-            f_MessageSet(_stMsg);
-          END_IF
+          _stMsg.eType                        := E_MessageType.eMessageBatch;
+          _stMsg.eSubdevice                   := e_Subdevice.Instance_DistributorByTicket;
+          _stMsg.iErrorNumber                 := _nPrc;
+          _stMsg.sText                        := concat(TO_STRING(_eStateProgress), ': ');
+          _stMsg.sText                        := concat(_stMsg.sText, TO_STRING(e_message_batch.MSG_BATCH_JOB_DONE));
+          f_MessageSet(_stMsg);
         END_IF
     END_CASE
     // E_INSTANCE_STATE.FINISH:
@@ -709,7 +690,10 @@ END_VAR
       </Set>
     </Property>
     <LineIds Name="fb_DistributorByTicket">
-      <LineId Id="643" Count="612" />
+      <LineId Id="643" Count="539" />
+      <LineId Id="1192" Count="1" />
+      <LineId Id="1203" Count="8" />
+      <LineId Id="1213" Count="42" />
       <LineId Id="597" Count="0" />
     </LineIds>
     <LineIds Name="fb_DistributorByTicket.Clear">

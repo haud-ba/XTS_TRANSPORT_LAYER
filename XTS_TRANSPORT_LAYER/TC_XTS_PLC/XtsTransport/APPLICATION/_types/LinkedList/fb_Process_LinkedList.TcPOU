@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.13">
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.20">
   <POU Name="fb_Process_LinkedList" Id="{d481acc0-8bbd-42d4-bc58-58db20d0c7e4}" SpecialFunc="None">
     <Declaration><![CDATA[//---------------------------------------------------------------------------------------------------------------
 //
@@ -183,10 +183,14 @@ THEN
     REPEAT
       _fbList.A_GetNext( hList := _hList, putPosPtr := _getPosPtr, getValue=> _getValue, getPosPtr=> _getPosPtr );
   
-      IF _fbList.bOk THEN
-        _nIdx         := _nIdx + 1;
-        _pEntry       := _getValue;
-        _tList[_nIdx] := _pEntry^;
+      IF _fbList.bOk 
+      THEN
+        IF (_nIdx < MAX_LIST_NODES)
+        THEN
+          _nIdx         := _nIdx + 1;
+          _pEntry       := _getValue;
+          _tList[_nIdx] := _pEntry^;
+        END_IF
       ELSE
         EXIT;
       END_IF
@@ -291,7 +295,7 @@ THEN
 
   _nCount                 := _hList.nCount;
   _nFree                  := _hList.nFree;
-  InitList                := TRUE; //_bOk;
+  InitList                := _bOk;
 END_IF
 ]]></ST>
       </Implementation>
@@ -425,7 +429,11 @@ RemoveTailValue     := _stRes;
       <LineId Id="5" Count="0" />
     </LineIds>
     <LineIds Name="fb_Process_LinkedList.Data.Get">
-      <LineId Id="38" Count="31" />
+      <LineId Id="38" Count="19" />
+      <LineId Id="70" Count="2" />
+      <LineId Id="58" Count="2" />
+      <LineId Id="73" Count="0" />
+      <LineId Id="61" Count="8" />
       <LineId Id="30" Count="0" />
     </LineIds>
     <LineIds Name="fb_Process_LinkedList.Free.Get">

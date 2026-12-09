@@ -23,6 +23,7 @@
 //---------------------------------------------------------------------------------------------------------------
 FUNCTION_BLOCK fb_StationProcess EXTENDS fb_StationBase
 VAR
+  _stParameterLoc             : ST_STATION_PARAMETER;                                         // local copy, taken on entry confirmation
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -314,6 +315,7 @@ OF
 
 
           E_STATION_CTRL.STATION_MOVER_ENTER:   // control decided to let mover enter
+            memcpy(ADR(_stParameterLoc), ADR(_stParameter[_nStationId]), SIZEOF(_stParameterLoc));
             _nNest                        := 1;     // default PosStop[_nNest]
             _eStateProgress               := E_PROGRESS.PROGRESS_BUSY;
 
@@ -327,7 +329,7 @@ OF
               f_MessageSet(_stMsg);
             END_IF
 
-            FOR _ix := 1 TO _stParameter[_nStationId].nConfiguredStopCount
+            FOR _ix := 1 TO _stParameterLoc.nConfiguredStopCount
             DO
               IF BitGet(_stMoverData.nMask, _ix-1)
               THEN
@@ -337,7 +339,8 @@ OF
             END_FOR
 
           E_STATION_CTRL.STATION_MOVER_SEND:    // control decided to send mover away
-            _stOutfeed.rDistance          := _stParameter[_nStationId].rReleaseDistance;
+            memcpy(ADR(_stParameterLoc), ADR(_stParameter[_nStationId]), SIZEOF(_stParameterLoc));
+            _stOutfeed.rDistance          := _stParameterLoc.rReleaseDistance;
             _stState[_nStationId].State  := E_STATION_STATE.STATION_MOVER_OUT;
 
             IF (_eMessageLevel > E_MessageType.eMessageInfo)
@@ -361,7 +364,7 @@ OF
                                                        _ItfMover[_stState[_nStationId].nMoverId].RailLength);
 
 
-        IF (_rModActPosFetch > _stInfeed.rPos + ABS(_stParameter[_nStationId].rReleaseDistance))
+        IF (_rModActPosFetch > _stInfeed.rPos + ABS(_stParameterLoc.rReleaseDistance))
         THEN
           _rPosInfeedMover            := _stInfeed.rPos;
           _stInfeed.rPos              := _stInfeed.rPos + _ItfMover[_stMoverData.nMoverId].RailLength;
@@ -514,7 +517,7 @@ OF
       // _stState[_nStationId].nMask <> 0
       FOR _ix := 1 TO MAX_STATION_NEST
       DO
-        IF NOT (_ix > _stParameter[_nStationId].nConfiguredStopCount)
+        IF NOT (_ix > _stParameterLoc.nConfiguredStopCount)
         THEN
           IF BitGet(_stState[_nStationId].nMask, _ix-1)
           THEN
@@ -784,7 +787,7 @@ OF
       E_STATION_CTRL.STATION_MOVER_ENTER:
         // override wrong TargetStationId in List; start infeed of mover
         _eStateProgress               := E_PROGRESS.PROGRESS_STARTUP;
-        _stState[_nStationId].State  := E_STATION_STATE.STATION_MOVER_ENTER;
+        _stState[_nStationId].State   := E_STATION_STATE.STATION_DETECT_MOVER;
 
       E_STATION_CTRL.STATION_MOVER_OUT:
         _nMoverDetected               := _stMoverData.nMoverId;
@@ -804,6 +807,12 @@ OF
         ELSE
           // to whom it may concern
           // not for station; send mover out
+          _stState[_nStationId].nMoverId  := TO_USINT(_nMoverDetected);
+
+          memcpy(ADR(_stParameterLoc), ADR(_stParameter[_nStationId]), SIZEOF(_stParameterLoc));
+          _stOutfeed.rDistance        := _stParameterLoc.rReleaseDistance;
+          
+
           _stState[_nStationId].State:= E_STATION_STATE.STATION_MOVER_OUT;
   
           IF (_eMessageLevel > E_MessageType.eMessageError)
@@ -935,6 +944,76 @@ _stState[_nStationId].nQueue          := TO_USINT(_ItfStation[_nStationId].Count
 //-----------------------------------------------------------------------------]]></ST>
       </Implementation>
     </Method>
+    <Method Name="MoveIn" Id="{71962ee5-0f56-4820-8f1c-c562eef2a2bf}">
+      <Declaration><![CDATA[METHOD MoveIn // prepares movement to PostStop[_nNest] in station
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// build WorkPos from parameter, static station data and information on mover
+_stInfeed.rPos            := _stParameterLoc.rPosWait
+                          +  _stParameterLoc.rPosStop[_nNest]
+                          +  _stMoverData.rOffset
+                          +  _rMoverOffset[_nStationId][_stMoverData.nMoverId][_nNest];
+
+_stInfeed.rVelo           := _stParameterLoc.rVelo;
+_stInfeed.rAcc            := _stParameterLoc.rAccDec;
+_stInfeed.rJerk           := _stParameterLoc.rJerk;
+_stInfeed.rGap            := _stParameterLoc.rGap;
+_stInfeed.rDistance       := _stParameterLoc.rReleaseDistance;
+_stInfeed.rDelta          := TargetWindow;
+
+// init method
+_ItfMover[_stState[_nStationId].nMoverId].MoveToPosCa(FALSE, _stInfeed);
+
+// clear substate
+_eStateProgress           := E_PROGRESS.PROGRESS_INIT;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="MoveOut" Id="{c7a7c45e-ab30-4f57-ac95-885802a46578}">
+      <Declaration><![CDATA[METHOD MoveOut // prepares mover data for sending to target station]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// build data for sending mover to target station
+
+// who am I sending?
+_stMoverDataSend.nMoverId         := _stState[_nStationId].nMoverId;
+
+// get optional information about nests to work
+_stMoverDataSend.nMask            := _stCtrl[_nStationId].nMask;
+
+// get optional offset
+_stMoverDataSend.rOffset          := _stCtrl[_nStationId].rOffset;
+
+// get target station
+_stMoverDataSend.nTargetStation   := _stCtrl[_nStationId].nTargetStation;
+
+// get position of target
+_stOutfeed.rPos                   := _stParameter[_stMoverDataSend.nTargetStation].rPosWait;
+
+IF (_stOutfeed.rPos - _Mover[_stMoverDataSend.nMoverId].NcToPlc.ModuloActPos < 0)
+THEN
+  // only forward, never back
+  _stOutfeed.rPos             := _stOutfeed.rPos 
+                              +  _ItfMover[_stMoverDataSend.nMoverId].RailLength;
+END_IF
+
+_stOutfeed.rVelo              := _stParameterLoc.rVelo;
+_stOutfeed.rAcc               := _stParameterLoc.rAccDec;
+_stOutfeed.rJerk              := _stParameterLoc.rJerk;
+
+IF (_stParameterLoc.rGap > _stParameter[_stMoverDataSend.nTargetStation].rGap + 1.0)
+THEN
+  _stOutfeed.rGap             := _stParameter[_stMoverDataSend.nTargetStation].rGap;
+ELSE
+  _stOutfeed.rGap             := _stParameterLoc.rGap;
+END_IF
+
+_stOutfeed.rDistance          := _stParameterLoc.rReleaseDistance;
+
+// init method for sending
+_ItfMover[_stMoverDataSend.nMoverId].SendToModuloPosCa(FALSE, _stOutfeed);
+]]></ST>
+      </Implementation>
+    </Method>
     <LineIds Name="fb_StationProcess">
       <LineId Id="9" Count="0" />
     </LineIds>
@@ -947,7 +1026,11 @@ _stState[_nStationId].nQueue          := TO_USINT(_ItfStation[_nStationId].Count
       <LineId Id="6575" Count="31" />
       <LineId Id="7288" Count="0" />
       <LineId Id="6607" Count="72" />
-      <LineId Id="6681" Count="72" />
+      <LineId Id="6681" Count="31" />
+      <LineId Id="7355" Count="0" />
+      <LineId Id="6713" Count="22" />
+      <LineId Id="7356" Count="0" />
+      <LineId Id="6736" Count="17" />
       <LineId Id="7317" Count="0" />
       <LineId Id="7354" Count="0" />
       <LineId Id="7318" Count="35" />
@@ -975,7 +1058,13 @@ _stState[_nStationId].nQueue          := TO_USINT(_ItfStation[_nStationId].Count
       <LineId Id="7304" Count="0" />
       <LineId Id="7156" Count="8" />
       <LineId Id="7305" Count="0" />
-      <LineId Id="7165" Count="19" />
+      <LineId Id="7165" Count="0" />
+      <LineId Id="7364" Count="0" />
+      <LineId Id="7363" Count="0" />
+      <LineId Id="7358" Count="1" />
+      <LineId Id="7361" Count="0" />
+      <LineId Id="7360" Count="0" />
+      <LineId Id="7166" Count="18" />
       <LineId Id="7298" Count="0" />
       <LineId Id="7185" Count="16" />
       <LineId Id="7297" Count="0" />
@@ -988,6 +1077,12 @@ _stState[_nStationId].nQueue          := TO_USINT(_ItfStation[_nStationId].Count
       <LineId Id="7292" Count="1" />
       <LineId Id="7273" Count="13" />
       <LineId Id="4412" Count="0" />
+    </LineIds>
+    <LineIds Name="fb_StationProcess.MoveIn">
+      <LineId Id="1" Count="18" />
+    </LineIds>
+    <LineIds Name="fb_StationProcess.MoveOut">
+      <LineId Id="1" Count="39" />
     </LineIds>
   </POU>
 </TcPlcObject>

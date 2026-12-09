@@ -252,6 +252,7 @@ OF
             f_MessageSet(_stMsg);
 
             _eStateProgress                   := E_PROGRESS.PROGRESS_ERROR;
+            RETURN;
           END_IF
 
           _stMsg.eType                        := E_MessageType.eMessageError;
@@ -261,6 +262,8 @@ OF
           _stMsg.sText                        := concat(_stMsg.sText, '_stProcessData.nProcessId: ');
           _stMsg.sText                        := concat(_stMsg.sText, TO_STRING(_stProcessData.ProcessId));
           f_MessageSet(_stMsg);
+
+          _eStateProgress                     := E_PROGRESS.PROGRESS_BUSY;
   
         ELSE
           IF (_MessageLevel > E_MessageType.eMessageInfo)
@@ -551,7 +554,12 @@ END_VAR
       </Set>
     </Property>
     <LineIds Name="fb_ProcessConductor">
-      <LineId Id="1290" Count="321" />
+      <LineId Id="1290" Count="205" />
+      <LineId Id="1614" Count="0" />
+      <LineId Id="1496" Count="8" />
+      <LineId Id="1613" Count="0" />
+      <LineId Id="1612" Count="0" />
+      <LineId Id="1505" Count="106" />
       <LineId Id="322" Count="0" />
     </LineIds>
     <LineIds Name="fb_ProcessConductor.BitGet">
