@@ -43,7 +43,6 @@ VAR
   _nTargetStationLast           : UINT;           // where does the target process end
   _nTargetStationFirst          : UINT;           // where does the target process start
 
-  _WriteResult                  : ST_PROCESS_LIST_RESULT;   // last job written to target
   _DeleteResult                 : ST_PROCESS_LIST_RESULT;   // last job executed
 
   _nPrc                         : E_INSTANCE;
@@ -463,7 +462,6 @@ END_CASE
 //  - check _ProcessData.wTarget for next mover
 //  - check if all movers in job were sent (ProcessData.wTarget = 0)
 //  - RemoveHead() from my list
-//  - AddTail() at TargetProcess
 //  - check to proceed
 //-----------------------------------------------------------------------------
 CASE _eStateInstance
@@ -690,7 +688,8 @@ END_VAR
       </Set>
     </Property>
     <LineIds Name="fb_DistributorByTicket">
-      <LineId Id="643" Count="539" />
+      <LineId Id="643" Count="405" />
+      <LineId Id="1050" Count="132" />
       <LineId Id="1192" Count="1" />
       <LineId Id="1203" Count="8" />
       <LineId Id="1213" Count="42" />

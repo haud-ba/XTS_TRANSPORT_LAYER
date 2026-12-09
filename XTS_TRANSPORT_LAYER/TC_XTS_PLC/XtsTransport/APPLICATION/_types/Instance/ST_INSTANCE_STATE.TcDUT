@@ -14,7 +14,7 @@ STRUCT
   CollectorCheck    : E_PROCESS_CHECK;
 
   QueueProcessCount : UINT; // sum of all queues in process
-  StationCount      : UINT;
+  StationCount      : INT;
   ListCount         : UINT; // number of tickets in ProcessList
 END_STRUCT
 END_TYPE

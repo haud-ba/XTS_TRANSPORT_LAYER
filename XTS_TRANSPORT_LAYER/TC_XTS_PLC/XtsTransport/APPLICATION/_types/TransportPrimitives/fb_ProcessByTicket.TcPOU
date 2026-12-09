@@ -21,15 +21,11 @@
 //    - the incoming ticket sets the target 
 //      --> _nTargetOutfeed  := _stProcessData.nTargetId
 //
-//    - this instance can write a copy of the process ticket to an upstream DistributorByTicket
-//      - write ticket to distributor on infeed  before process (optional if e_instance > 0)
-//
 //  - what about sending the ticket downstream?
 //    - the target of this class is always a single station
 //      --> DistributorByQueue does not need a ticket
 //      --> DistributorByTicket is getting its ticket
-//          a - from the Conductor via the extern ticket list
-//          b - from a process downstram that knows how many and where the movers must be placed next
+//          - from the Conductor via the extern ticket list
 //
 //  - processes are connected via linked list
 //    - entry in list is detected
@@ -52,19 +48,6 @@
 FUNCTION_BLOCK fb_ProcessByTicket EXTENDS fb_Instance
 VAR
   //----------------------------------------------------------------------------------
-  // INFEED TARGET:  MAY BE UPDATED/CHANGED BEFORE SWITCHING TO E_INSTANCE_CMD.ENABLE
-  //----------------------------------------------------------------------------------
-  //  - sending a copy of the incoming ticket is done/tested
-  //     the moment the ticket is detected
-  //
-  //    --> to be sent or not to be sent
-  //        - that is best answered during E_INSTANCE_STATE.DISABLED
-  //
-  //  - (_nProcessTargetInfeed = INSTANCE_NULL) --> targeting deactivated
-  //----------------------------------------------------------------------------------
-  _nProcessTargetInfeed         : E_INSTANCE;     // to whom am I connected before work (set property for that)
-
-  //----------------------------------------------------------------------------------
   // OUTFEED TARGET: must be initialized with a valid target
   //----------------------------------------------------------------------------------
   // The intent to have one valid setting for initialization, 
@@ -81,12 +64,10 @@ VAR
   _nTargetStationLast           : UINT;           // where does the target process end
   _nTargetStationFirst          : UINT;           // where does the target process start
 
-  _WriteResult                  : ST_PROCESS_LIST_RESULT;   // last job written to target
   _DeleteResult                 : ST_PROCESS_LIST_RESULT;   // last job executed
 
   _idx                          : UINT;
   _nPrc                         : E_INSTANCE;
-  _nTargetInfeed,
   _nTargetOutfeed               : E_INSTANCE;
   _nTargetIndex                 : ARRAY[1..SIZEOF(T_PROCESS)*8] OF USINT; // helper var to copy to my process (_ItfProcessCollector[_nProcess].TargetIndex)
   _StationState                 : ST_STATION_STATE;
@@ -213,7 +194,6 @@ OF
         _stCollectorCtrl.ActivateStation      := 0;
 
         _nPrc                                 := _nProcess;
-        _nTargetInfeed                        := _nProcessTargetInfeed;
         _nTargetOutfeed                       := _nProcessTargetOutfeed;
     END_CASE
     // E_INSTANCE_STATE.DISABLED:
@@ -228,7 +208,6 @@ OF
         OF
           E_INSTANCE_CMD.ENABLE:              // turn it on!!
             _nPrc                             := _nProcess;
-            _nTargetInfeed                    := _nProcessTargetInfeed;
             _nTargetOutfeed                   := _nProcessTargetOutfeed;
 
             _eStateInstance                   := E_INSTANCE_STATE.DETECTION;
@@ -306,38 +285,6 @@ OF
               _stMsg.sText                    := concat(TO_STRING(_eStateProgress), ': ');
               _stMsg.sText                    := concat(_stMsg.sText, TO_STRING(e_message_batch.MSG_BATCH_JOB_STARTED));
               f_MessageSet(_stMsg);
-            END_IF
-
-            // check if the optional ticket shall be sent
-            IF (_nTargetInfeed > e_instance.INSTANCE_NULL) AND
-               (_nTargetInfeed < e_instance.INSTANCE_MAX)
-            THEN
-              // this might be helpful for ordering new movers from a distributor upstream
-              _WriteResult                    := _ItfProcessList[_nTargetInfeed].AddTailValue(_stProcessData);
-
-              IF (_WriteResult.wState <> 0)
-              THEN
-                // error in list results must not appear
-                // if you land here, there is somethng wrong with the initialization or configuration of the linked list
-                _eStateProgress               := E_PROGRESS.PROGRESS_ERROR;
-                                        
-                _stMsg.eType                  := E_MessageType.eMessageError;
-                _stMsg.eSubdevice             := e_Subdevice.Process_LinkedList_AddTail;
-                _stMsg.iErrorNumber           := _WriteResult.wState;
-                _stMsg.sText                  := concat(TO_STRING(_eStateInstance), ': _WriteResult.wState: ');
-                _stMsg.sText                  := concat(_stMsg.sText, TO_STRING(_eStateProgress));
-                f_MessageSet(_stMsg);
-              ELSE
-                IF (_MessageLevel > E_MessageType.eMessageWarning)
-                THEN
-                  _stMsg.eType                := E_MessageType.eMessageInfo;
-                  _stMsg.eSubdevice           := e_Subdevice.Process_LinkedList_AddTail;
-                  _stMsg.iErrorNumber         := _nTargetInfeed;
-                  _stMsg.sText                := concat(TO_STRING(_nTargetInfeed), ': ');
-                  _stMsg.sText                := concat(_stMsg.sText, TO_STRING(E_PROGRESS.PROGRESS_DONE));
-                  f_MessageSet(_stMsg);
-                END_IF
-              END_IF
             END_IF
           END_IF
         END_IF
@@ -649,7 +596,6 @@ END_CASE
 //  - write target to all XtsStations
 //  - command outfeed of all movers
 //  - RemoveHead() from my list
-//  - AddTail() at TargetProcess
 //  - check to proceed
 //-----------------------------------------------------------------------------
 CASE _eStateInstance
@@ -807,31 +753,12 @@ END_VAR
         </Implementation>
       </Set>
     </Property>
-    <Property Name="ProcessTargetInfeed" Id="{d09bb5f2-10dc-4786-ac02-34ac8b2e1a78}">
-      <Declaration><![CDATA[PROPERTY ProcessTargetInfeed : E_INSTANCE]]></Declaration>
-      <Get Name="Get" Id="{aa2dca73-4485-4a14-af8f-84aa62658492}">
-        <Declaration><![CDATA[VAR
-END_VAR
-]]></Declaration>
-        <Implementation>
-          <ST><![CDATA[ProcessTargetInfeed := _nProcessTargetInfeed;
-
-]]></ST>
-        </Implementation>
-      </Get>
-      <Set Name="Set" Id="{81dba35d-f4fd-43c3-b6b6-de36d3636a86}">
-        <Declaration><![CDATA[VAR
-END_VAR
-]]></Declaration>
-        <Implementation>
-          <ST><![CDATA[_nProcessTargetInfeed := ProcessTargetInfeed;
-
-]]></ST>
-        </Implementation>
-      </Set>
-    </Property>
     <LineIds Name="fb_ProcessByTicket">
-      <LineId Id="758" Count="675" />
+      <LineId Id="758" Count="119" />
+      <LineId Id="879" Count="13" />
+      <LineId Id="894" Count="77" />
+      <LineId Id="1004" Count="309" />
+      <LineId Id="1315" Count="118" />
       <LineId Id="663" Count="0" />
     </LineIds>
     <LineIds Name="fb_ProcessByTicket.Clear">
@@ -842,12 +769,6 @@ END_VAR
     </LineIds>
     <LineIds Name="fb_ProcessByTicket.ProcessTarget.Set">
       <LineId Id="1" Count="1" />
-    </LineIds>
-    <LineIds Name="fb_ProcessByTicket.ProcessTargetInfeed.Get">
-      <LineId Id="1" Count="2" />
-    </LineIds>
-    <LineIds Name="fb_ProcessByTicket.ProcessTargetInfeed.Set">
-      <LineId Id="1" Count="2" />
     </LineIds>
   </POU>
 </TcPlcObject>

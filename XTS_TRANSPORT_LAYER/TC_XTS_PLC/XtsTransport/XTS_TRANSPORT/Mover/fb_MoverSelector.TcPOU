@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.13">
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.20">
   <POU Name="fb_MoverSelector" Id="{a8cc0ef7-a8e3-4266-afd6-1466555f9bd4}" SpecialFunc="None">
     <Declaration><![CDATA[//---------------------------------------------------------------------------------------------------------------
 //
@@ -8,7 +8,7 @@
 //  - XTS_TRANSPORT_LAYER
 //
 //  fb_MoverSelector
-//  - execute mover command on specified mover axis
+//  - execute PtP mover command on specified mover axis
 //  - one mover at a time
 //  - intended as alternative to mapping all mover structures to an extern control plc
 //  - does not inherit any mover class, I_XtsTransport_Mover is used for movement execution
@@ -39,7 +39,6 @@ VAR
 
   // local data structures to copy interface data into
   _stMoveData       : ST_MOVE_DATA;
-  _stGearData       : ST_GEAR_DATA;
 
   _eSelector        : E_MOVER_SELECTOR;
 
@@ -83,7 +82,6 @@ THEN
       THEN
         _nAxisId              := _RefAxis[_nMoverIndex].NcToPlc.AxisId;
         _stMoveData           := _stCtrl.Data;
-        //_stGearData           := _stCtrl.Gear;
         // get matching sdtate from Cmd
         _eState               := Cmd(_eCmd);
       ELSE
@@ -101,7 +99,6 @@ THEN
           _stMoveData         := _stCtrl.Data;
           _nAxisId            := _RefAxis[_nMoverIndex].NcToPlc.AxisId;
           _stMoveData         := _stCtrl.Data;
-          //_stGearData         := _stCtrl.Gear;
           // get matching sdtate from Cmd
           _eState             := Cmd(_eCmd);
 
@@ -111,6 +108,10 @@ THEN
           _eState             := E_MOVER_STATE.MOVER_NULL;
           _eResult            := _eSelectorResult;
       END_CASE
+  ELSE
+    _nAxisId                  := 0;
+    _eState                   := E_MOVER_STATE.MOVER_NULL;
+    _eResult                  := E_PROGRESS.PROGRESS_ERROR;
   END_CASE
   _eCmdOld                    := _eCmd;
 END_IF
@@ -153,16 +154,7 @@ ELSE
   
     E_MOVER_STATE.MOVER_HALT:
       _eResult                := _ItfMover[_nMoverIndex].Halt(TRUE, _stMoveData);
-  
-    E_MOVER_STATE.MOVER_GEAR_IN:
-      _eResult                := _ItfMover[_nMoverIndex].GearIn(TRUE, _stMoveData, _stGearData);
-  
-    E_MOVER_STATE.MOVER_GEAR_IN_POS_CA:
-      _eResult                := _ItfMover[_nMoverIndex].GearInPosCa(TRUE, _stMoveData, _stGearData);
-  
-    E_MOVER_STATE.MOVER_GEAR_OUT:
-      _eResult                := _ItfMover[_nMoverIndex].GearOut(TRUE);
-  
+
     E_MOVER_STATE.MOVER_RESET:
       _eResult                := _ItfMover[_nMoverIndex].Reset(TRUE);
   ELSE
@@ -280,18 +272,6 @@ OF
     _eResult          := _ItfMover[_nMoverIndex].Halt(FALSE, _stMoveData);
     _eState           := E_MOVER_STATE.MOVER_HALT;
 
-  E_MOVER_CTRL.MOVER_GEAR_IN:
-    _eResult          := _ItfMover[_nMoverIndex].GearIn(FALSE,  _stMoveData, _stGearData);
-    _eState           := E_MOVER_STATE.MOVER_GEAR_IN;
-
-  E_MOVER_CTRL.MOVER_GEAR_IN_POS_CA:
-    _eResult          := _ItfMover[_nMoverIndex].GearInPosCa(FALSE, _stMoveData, _stGearData);
-    _eState           := E_MOVER_STATE.MOVER_GEAR_IN_POS_CA;
-
-  E_MOVER_CTRL.MOVER_GEAR_OUT:
-    _eResult          := _ItfMover[_nMoverIndex].GearOut(FALSE);
-    _eState           := E_MOVER_STATE.MOVER_GEAR_OUT;
-
   E_MOVER_CTRL.MOVER_RESET:
     _eResult          := _ItfMover[_nMoverIndex].Reset(FALSE);
     _eState           := E_MOVER_STATE.MOVER_RESET;
@@ -394,7 +374,15 @@ END_VAR
       </Set>
     </Property>
     <LineIds Name="fb_MoverSelector">
-      <LineId Id="1" Count="124" />
+      <LineId Id="126" Count="0" />
+      <LineId Id="2" Count="22" />
+      <LineId Id="26" Count="16" />
+      <LineId Id="44" Count="8" />
+      <LineId Id="127" Count="0" />
+      <LineId Id="129" Count="2" />
+      <LineId Id="53" Count="41" />
+      <LineId Id="132" Count="0" />
+      <LineId Id="105" Count="20" />
     </LineIds>
     <LineIds Name="fb_MoverSelector.AxisRef.Set">
       <LineId Id="1" Count="1" />
@@ -403,7 +391,8 @@ END_VAR
       <LineId Id="1" Count="35" />
     </LineIds>
     <LineIds Name="fb_MoverSelector.Cmd">
-      <LineId Id="1" Count="55" />
+      <LineId Id="1" Count="28" />
+      <LineId Id="42" Count="14" />
     </LineIds>
     <LineIds Name="fb_MoverSelector.Ctrl.Set">
       <LineId Id="1" Count="1" />

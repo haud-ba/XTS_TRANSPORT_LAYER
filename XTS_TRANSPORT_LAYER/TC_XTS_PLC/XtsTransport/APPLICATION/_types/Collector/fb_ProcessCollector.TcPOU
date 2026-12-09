@@ -3,13 +3,17 @@
   <POU Name="fb_ProcessCollector" Id="{cad10424-1774-4055-80f2-327940a751b4}" SpecialFunc="None">
     <Declaration><![CDATA[//---------------------------------------------------------------------------------------------------------------
 //
-//  HAUD 2024.10.13
+//  HAUD 2026.12.09
 //
 //
 //  fb_ProcessCollector
 //  - wraps range of XtsStations for parallel processes
 //  - sets process states for extern control (Ctrl/State)
 //  - conveys command onto XtsStations
+//  - sets a single mover NestMask for all stations in range (avoid geometric deadlock)
+//    - moving all movers in unison when processing is highly recommended 
+//    - writing a single mask for all movers in all stations prevents 
+//      CA blocked movements (no error, no warning, nothing moves) 
 //  
 //
 //---------------------------------------------------------------------------------------------------------------//
@@ -293,7 +297,7 @@ OF
       E_PROGRESS.PROGRESS_INIT:
         IF (_wStateDisable = EXPT(2,_nStationCount)-1)                  // all stations in process range must be disabled at this point
         THEN
-          // on a sunny afternoon, nothing to do, just sit and wait
+          // ALL stations in range must be disabled in order to proceed to the next state
           _eStateProgress           := E_PROGRESS.PROGRESS_BUSY;
 
           IF (_MessageLevel > E_MessageType.eMessageInfo)
@@ -314,9 +318,8 @@ OF
       E_PROGRESS.PROGRESS_BUSY:
       CASE _stControl.Cmd                                               // check process command
       OF
-        E_PROCESS_CTRL.PROCESS_ENABLE:                                  // only one thing to say here..
+        E_PROCESS_CTRL.PROCESS_ENABLE:
           _eCmd                     := _stControl.Cmd;                  // copy command from interface to local switch
-          // you do what I say, when I say it
           _wActivateStation         := _stControl.ActivateStation;      // on enabling of process, copy my active stations from interface
 
           LogControl(_eCmd);
@@ -979,21 +982,10 @@ END_VAR
       </Get>
       <Set Name="Set" Id="{13979178-3915-4051-bcc0-84b6698c2c57}">
         <Declaration><![CDATA[VAR
-  _ix : uint;
 END_VAR
 ]]></Declaration>
         <Implementation>
           <ST><![CDATA[_MessageLevel := MessageLevel;
-
-IF NOT (_eCheck = E_PROCESS_CHECK.CHECK_DONE)
-THEN
-  RETURN;
-ELSE
-  FOR _ix := _nStationFirst TO _nStationLast
-  DO
-    GVL_MSG_XTS.MessageLevelStations[_ix]   := _MessageLevel;
-  END_FOR
-END_IF
 ]]></ST>
         </Implementation>
       </Set>
@@ -1141,7 +1133,10 @@ END_VAR
       <LineId Id="138" Count="0" />
     </LineIds>
     <LineIds Name="fb_ProcessCollector.Cycle">
-      <LineId Id="533" Count="538" />
+      <LineId Id="533" Count="60" />
+      <LineId Id="1072" Count="0" />
+      <LineId Id="595" Count="21" />
+      <LineId Id="618" Count="453" />
       <LineId Id="519" Count="0" />
     </LineIds>
     <LineIds Name="fb_ProcessCollector.Init">
@@ -1183,7 +1178,8 @@ END_VAR
       <LineId Id="1" Count="1" />
     </LineIds>
     <LineIds Name="fb_ProcessCollector.MessageLevel.Set">
-      <LineId Id="1" Count="11" />
+      <LineId Id="1" Count="0" />
+      <LineId Id="12" Count="0" />
     </LineIds>
     <LineIds Name="fb_ProcessCollector.MoverCountTotal.Get">
       <LineId Id="1" Count="1" />

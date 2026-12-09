@@ -85,9 +85,6 @@ ELSE
 
   CASE _eState
   OF
-    E_LIST_STATE.LIST_STATE_NULL:
-      _eResult                  := E_PROGRESS.PROGRESS_DONE;
-
     E_LIST_STATE.LIST_STATE_INIT:
       _eResult := _eInit        := ListInit (TRUE);
 
@@ -925,7 +922,8 @@ END_VAR
       <LineId Id="78" Count="1" />
       <LineId Id="82" Count="0" />
       <LineId Id="77" Count="0" />
-      <LineId Id="2" Count="74" />
+      <LineId Id="2" Count="40" />
+      <LineId Id="46" Count="30" />
     </LineIds>
     <LineIds Name="fb_Process_LinkedListCtrl.Check">
       <LineId Id="1" Count="23" />
