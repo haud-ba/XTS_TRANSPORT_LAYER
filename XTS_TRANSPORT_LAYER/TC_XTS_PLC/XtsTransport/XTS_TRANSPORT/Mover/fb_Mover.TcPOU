@@ -526,9 +526,9 @@ OF
         _stMsg.eType          := E_MessageType.eMessageError;
         _stMsg.eSubdevice     := e_Subdevice.fbGearInPosCa;
         _stMsg.iErrorNumber   := _nErrorId;
-        _stMsg.sText          := concat('_rModActPos: ', TO_STRING(_rPosLate));
+        _stMsg.sText          := concat('_rModActPos: ', LREAL_TO_FMTSTR(_rPosLate,3,FALSE ));
         _stMsg.sText          := concat(_stMsg.sText, '; ModuloSyncPosSlave + stMoveData.Delta: ');
-        _stMsg.sText          := concat(_stMsg.sText, TO_STRING(_rPos));
+        _stMsg.sText          := concat(_stMsg.sText, LREAL_TO_FMTSTR(_rPos,3,FALSE ));
         f_MessageSet(_stMsg);
       END_IF
     END_IF
@@ -608,7 +608,7 @@ OF
     ELSIF _fbGearInPosCa.CommandAborted
     THEN
       _bError                 := TRUE;
-      _eState                 := E_PROGRESS.PROGRESS_OCCUPIED;
+      _eState                 := E_PROGRESS.PROGRESS_ERROR;
 
       _stMsg.eType            := E_MessageType.eMessageWarning;
       _stMsg.eSubdevice       := e_Subdevice.fbGearInPosCa;
@@ -1625,7 +1625,7 @@ OF
         _stMsg.sText          := concat(TO_STRING(_eState), ': ');
         _stMsg.sText          := concat(_stMsg.sText, '.SetPos: ');
         _stMsg.sText          := concat(_stMsg.sText, LREAL_TO_FMTSTR(_Mover.NcToPlc.SetPos,3,FALSE ));
-        //f_MessageSet(_stMsg);
+        f_MessageSet(_stMsg);
       END_IF
     END_IF
 END_CASE
@@ -1642,7 +1642,7 @@ OF
       _bError                 := TRUE;
       _nErrorId               := _fbSendAbsCa.ErrorId;
       _stInfo.nErrorId        := _nErrorId;
-      _fbMoveAbsCa( 
+      _fbSendAbsCa( 
             Axis              := _Mover, 
             Execute           := FALSE);
 
@@ -1829,7 +1829,7 @@ OF
       _bError                 := TRUE;
       _nErrorId               := _fbMoveAbsCa.ErrorId;
       _stInfo.nErrorId        := _nErrorId;
-      _fbMoveAbsCa( 
+      _fbSendAbsCa( 
             Axis              := _Mover, 
             Execute           := FALSE);
 
