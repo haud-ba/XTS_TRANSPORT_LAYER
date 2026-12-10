@@ -236,15 +236,16 @@ END_VAR
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[
-IF NOT __ISVALIDREF(_stCtrl)
-THEN
-  _eCheck                     := E_XTS_TRANSPORT_CHECK.POINTER_NULL_CTRL;
-  RETURN;
-END_IF
-
 IF NOT __ISVALIDREF(_stState)
 THEN
   _eCheck                     := E_XTS_TRANSPORT_CHECK.POINTER_NULL_STATE;
+  RETURN;
+END_IF
+
+IF NOT __ISVALIDREF(_stCtrl)
+THEN
+  _eCheck                     := E_XTS_TRANSPORT_CHECK.POINTER_NULL_CTRL;
+  _stState.Check              := _eCheck;
   RETURN;
 END_IF
 
@@ -412,6 +413,7 @@ ELSE
   THEN
     // no init, no further commands possible
     _eState               := E_XTS_TRANSPORT_STATE.TRANSPORT_INVALID;
+    _eResult              := E_PROGRESS.PROGRESS_INVALID;
   ELSE
     CASE Ctrl
     OF
@@ -460,6 +462,7 @@ ELSE
 
     ELSE
         _eState           := E_XTS_TRANSPORT_STATE.TRANSPORT_INVALID;
+        _eResult          := E_PROGRESS.PROGRESS_INVALID;
     END_CASE
   END_IF
 END_CASE
@@ -954,7 +957,7 @@ OF
 
     IF (_eJobReslt = E_PROGRESS.PROGRESS_ERROR)
     THEN
-      _eState                   := E_PROGRESS.PROGRESS_PREPARE;
+      _eState                   := E_PROGRESS.PROGRESS_ERROR;
       _nErrorId                 := _GroupInfo.GroupErrorId;
       _eJobReslt                := _GroupItf.Stop(FALSE);
 
@@ -1079,16 +1082,10 @@ OF
   E_PROGRESS.PROGRESS_PREPARE:
     _eRslt                      := _MoverItf[_nMover].Disable(TRUE);
 
-    IF (_eRslt = E_PROGRESS.PROGRESS_ERROR)
-    THEN
-      _eState                   := E_PROGRESS.PROGRESS_BUSY;
-      _nErrorId                 := _MoverInfo[_nMover].nErrorId; 
-      _eRslt                    := _MoverItf[_nMover].Disable(FALSE);
-      _MoverItf[_nMover].Reset(TRUE);
-
-    ELSIF (_eRslt = E_PROGRESS.PROGRESS_DONE)
+    IF NOT (_MoverInfo[_nMover].bMoverEnabled)
     THEN
       _eState                   := E_PROGRESS.PROGRESS_STARTUP;
+      _eRslt                    := _MoverItf[_nMover].Disable(FALSE);
     END_IF
 END_CASE
 //-----------------------------------------------------------------------------
@@ -1096,8 +1093,17 @@ END_CASE
 CASE _eState
 OF
   E_PROGRESS.PROGRESS_STARTUP:
-    _eState                     := E_PROGRESS.PROGRESS_CHECK;
-    _eRslt                      := _MoverItf[_nMover].Disable(FALSE);
+    IF NOT (_MoverInfo[_nMover].bMoverError)
+    THEN
+      _eState                   := E_PROGRESS.PROGRESS_CHECK;
+    ELSE
+      _eRslt                    := _MoverItf[_nMover].Reset(TRUE);
+
+      IF (_eRslt = E_PROGRESS.PROGRESS_DONE)
+      THEN
+        _eRslt                  := _MoverItf[_nMover].Reset(FALSE);
+      END_IF
+    END_IF
 END_CASE
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
@@ -1328,24 +1334,14 @@ OF
     _stMoveData.rAcc            := _StationStart.rAccDec;
     _stMoveData.rGap            := _MoverLastGap[_nMover];
 
-    IF NOT (_GroupInfo.AxisCount = GVL_XTS.XpuInfo.nDetectedAxisCount)
-    THEN
-      _eRslt                    := _MoverItf[_nMover].Halt(FALSE, _stMoveData);
-    ELSE
-      _eRslt                    := _MoverItf[_nMover].HaltCa(FALSE, _stMoveData);
-    END_IF
+    _eRslt                      := _MoverItf[_nMover].Halt(FALSE, _stMoveData);
 END_CASE
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
 CASE _eState
 OF
   E_PROGRESS.PROGRESS_PREPARE:
-    IF NOT (_GroupInfo.AxisCount = GVL_XTS.XpuInfo.nDetectedAxisCount)
-    THEN
-      _eRslt                    := _MoverItf[_nMover].Halt(TRUE, _stMoveData);
-    ELSE
-      _eRslt                    := _MoverItf[_nMover].HaltCa(TRUE, _stMoveData);
-    END_IF
+    _eRslt                      := _MoverItf[_nMover].Halt(TRUE, _stMoveData);
 
     IF (_eRslt = E_PROGRESS.PROGRESS_ERROR)
     THEN
@@ -1356,6 +1352,7 @@ OF
     ELSIF (_eRslt = E_PROGRESS.PROGRESS_DONE)
     THEN
       _eState                   := E_PROGRESS.PROGRESS_STARTUP;
+      _eRslt                    := _MoverItf[_nMover].Halt(FALSE, _stMoveData);
     END_IF
 END_CASE
 //-----------------------------------------------------------------------------
@@ -1363,21 +1360,6 @@ END_CASE
 CASE _eState
 OF
   E_PROGRESS.PROGRESS_STARTUP:
-    _eState                     := E_PROGRESS.PROGRESS_CHECK;
-
-    IF NOT (_GroupInfo.AxisCount = MAX_MOVER)
-    THEN
-      _eRslt                    := _MoverItf[_nMover].Halt(FALSE, _stMoveData);
-    ELSE
-      _eRslt                    := _MoverItf[_nMover].HaltCa(FALSE, _stMoveData);
-    END_IF
-
-END_CASE
-//-----------------------------------------------------------------------------
-//-----------------------------------------------------------------------------
-CASE _eState
-OF
-  E_PROGRESS.PROGRESS_CHECK:
     IF (_nMover > GVL_XTS.XpuInfo.nDetectedAxisCount-1)
     THEN
       _eState                   := E_PROGRESS.PROGRESS_OCCUPIED;
@@ -1391,23 +1373,17 @@ END_CASE
 CASE _eState
 OF
   E_PROGRESS.PROGRESS_OCCUPIED:
-    IF (_GroupInfo.AllAxesStanding)
-    THEN
-      _eState                   := E_PROGRESS.PROGRESS_DONE;
+    _eState                     := E_PROGRESS.PROGRESS_DONE;
 
-      IF (_eMessageLevel > E_MessageType.eMessageError)
-      THEN
-        _stMsg.eType            := E_MessageType.eMessageInfo;
-        _stMsg.eSubdevice       := e_Subdevice.TransportUnit_General;
-        _stMsg.iErrorNumber     := 0;
-        _stMsg.sText            := concat( 'State: ', TO_STRING(THIS^._eState));
-        _stMsg.sText            := concat(_stMsg.sText, ': ');
-        _stMsg.sText            := concat(_stMsg.sText, TO_STRING(_eState));
-        f_MessageSet(_stMsg);
-      END_IF
-    ELSE
-      _nMover                   := 1;
-      _eState                   := E_PROGRESS.PROGRESS_BUSY;
+    IF (_eMessageLevel > E_MessageType.eMessageError)
+    THEN
+      _stMsg.eType              := E_MessageType.eMessageInfo;
+      _stMsg.eSubdevice         := e_Subdevice.TransportUnit_General;
+      _stMsg.iErrorNumber       := 0;
+      _stMsg.sText              := concat( 'State: ', TO_STRING(THIS^._eState));
+      _stMsg.sText              := concat(_stMsg.sText, ': ');
+      _stMsg.sText              := concat(_stMsg.sText, TO_STRING(_eState));
+      f_MessageSet(_stMsg);
     END_IF
 END_CASE
 //-----------------------------------------------------------------------------
@@ -1918,72 +1894,6 @@ END_VAR
         </Implementation>
       </Set>
     </Property>
-    <Method Name="Template" Id="{0aa0dd39-83ae-40d2-a365-a70ee97877b0}" FolderPath="methods\">
-      <Declaration><![CDATA[METHOD Template : E_PROGRESS
-VAR_INPUT
-  Execute     : BOOL;
-END_VAR
-VAR_INST
-  _nErrorId   : UDINT;
-  _eState     : E_PROGRESS;
-END_VAR
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[//-----------------------------------------------------------------------------
-IF NOT Execute 
-THEN 
-	_eState                       := E_PROGRESS.PROGRESS_INIT; 
-END_IF 
-//-----------------------------------------------------------------------------
-IF NOT Check() 
-THEN 
-	Template_1                    := E_PROGRESS.PROGRESS_ERROR; 
-	RETURN; 
-END_IF
-//-----------------------------------------------------------------------------
-//-----------------------------------------------------------------------------
-CASE _eState
-OF
-  E_PROGRESS.PROGRESS_INIT:
-    IF Execute
-    THEN
-      _nErrorId                 := 0;
-
-      _eState                   := E_PROGRESS.PROGRESS_BUSY;
-    END_IF
-END_CASE
-//-----------------------------------------------------------------------------
-//-----------------------------------------------------------------------------
-CASE _eState
-OF
-  E_PROGRESS.PROGRESS_BUSY:
-    _eState                     := E_PROGRESS.PROGRESS_PREPARE;
-END_CASE
-//-----------------------------------------------------------------------------
-//-----------------------------------------------------------------------------
-CASE _eState
-OF
-  E_PROGRESS.PROGRESS_PREPARE:
-
-    IF (.Error)
-    THEN
-      _eState                   := E_PROGRESS.PROGRESS_ERROR;
-      _nErrorId                 := 
-
-
-    ELSIF (.Done)
-    THEN
-      _eState                   := E_PROGRESS.;
-
-    END_IF
-END_CASE
-//-----------------------------------------------------------------------------
-//-----------------------------------------------------------------------------
-
-Template_1                      := _eState;
-]]></ST>
-      </Implementation>
-    </Method>
     <Method Name="TransportRestart" Id="{b5813896-5bda-4193-aba0-c07a9ac4ce2c}" FolderPath="methods\">
       <Declaration><![CDATA[METHOD TransportRestart : e_progress // movers must already to be error free, enabled and added to CA Group
 VAR_INPUT
@@ -2184,6 +2094,8 @@ VAR_INST
   _eRslt,
   _eStateError,
   _eState       : E_PROGRESS;
+
+  _nStationStartLoc   : uint;
 END_VAR
 ]]></Declaration>
       <Implementation>
@@ -2249,12 +2161,25 @@ OF
         _eStateError            := _eState;
         _eState                 := E_PROGRESS.PROGRESS_ERROR;
 
-        _stMsg.eType            := E_MessageType.eMessageError;
-        _stMsg.eSubdevice       := e_Subdevice.TransportUnit_Start;
-        _stMsg.iErrorNumber     := _GroupInfo.AxisCountEnabled;
-        _stMsg.sText            := TO_STRING(_eState);
-        _stMsg.sText            := concat(_stMsg.sText, ': _GroupInfo.AxisCountEnabled <> MAX_MOVER');
-        f_MessageSet(_stMsg);
+        IF (_GroupInfo.AxisCountEnabled <> _XpuInfo.nDetectedAxisCount)
+        THEN
+          _stMsg.eType          := E_MessageType.eMessageError;
+          _stMsg.eSubdevice     := e_Subdevice.TransportUnit_Start;
+          _stMsg.iErrorNumber   := _GroupInfo.AxisCountEnabled;
+          _stMsg.sText          := TO_STRING(_eState);
+          _stMsg.sText          := concat(_stMsg.sText, ': AxisCountEnabled <> DetectedAxisCount');
+          f_MessageSet(_stMsg);
+        END_IF
+
+        IF (_XpuInfo.nDetectedAxisCount = 0)
+        THEN
+          _stMsg.eType          := E_MessageType.eMessageError;
+          _stMsg.eSubdevice     := e_Subdevice.TransportUnit_Start;
+          _stMsg.iErrorNumber   := _XpuInfo.nDetectedAxisCount;
+          _stMsg.sText          := TO_STRING(_eState);
+          _stMsg.sText          := concat(_stMsg.sText, ': DetectedAxisCount = 0');
+          f_MessageSet(_stMsg);
+        END_IF
       END_IF
     END_IF
 
@@ -2286,31 +2211,56 @@ OF
     THEN
       _eState                   := E_PROGRESS.PROGRESS_STARTUP;
       _eRslt                    := _MoverItf[_nMover].SendToModuloPosCa(FALSE, _stMoveData);
+      memset(ADR(_stListResult), 0, SIZEOF(_stListResult));
+      _nStationStartLoc         := _nStartStation;  // freeze input property to prevent hitting a moving target on evaluation
     END_IF
 
   //---------------------------------------------------------------------------
   E_PROGRESS.PROGRESS_STARTUP:
-    IF (_nMover > GVL_XTS.XpuInfo.nDetectedAxisCount-1)
+    IF NOT (_nMover > GVL_XTS.XpuInfo.nDetectedAxisCount-1)
     THEN
-      // all mover are sent to start position, now prepare ticket for Mover 1
-      _eState                         := E_PROGRESS.PROGRESS_CHECK;
-      // ticket data
-      _stMoverDataSend.nMask          := TO_USINT(EXPT(2,_StationStart.nConfiguredStopCount))-1;
-      _stMoverDataSend.nMoverId       := TO_USINT(1);
-      _stMoverDataSend.nTargetStation := TO_USINT(_nStartStation);
-  
-      IF (_nStartStation > 0) AND
-         (_nStartStation < MAX_STATION+1)
-      THEN
-        _stListResult           := _ItfStationList[_nStartStation].AddTailValue(_stMoverDataSend); // add first mover to list of _ItfStations[_nStartStation]
-      END_IF
-
-    ELSE
       _nMover                   := _nMover + 1;                                                 // increment mover ID
       _stMoveData.rPos          := _StationStart.rPosWait + 2*_MoverItf[_nMover].RailLength;    // all other mover are commanded an extra round, to make sure that mover 1 is always leading the pack
       _eRslt                    := _MoverItf[_nMover].SendToModuloPosCa(FALSE, _stMoveData);
       _eRslt                    := _MoverItf[_nMover].SendToAbsPosCa(FALSE, _stMoveData);
       _eState                   := E_PROGRESS.PROGRESS_PREPARE;                                 // go back and trigger move
+
+    ELSE
+      // all mover were sent to start position, now prepare ticket for Mover 1
+      _eState                         := E_PROGRESS.PROGRESS_CHECK;
+      // ticket data
+      _stMoverDataSend.nMask          := TO_USINT(EXPT(2,_StationStart.nConfiguredStopCount))-1;
+      _stMoverDataSend.nMoverId       := TO_USINT(1);
+      _stMoverDataSend.nTargetStation := TO_USINT(_nStationStartLoc);
+  
+      IF (_nStationStartLoc > 0) AND
+         (_nStationStartLoc < MAX_STATION+1)
+      THEN
+        _stListResult           := _ItfStationList[_nStationStartLoc].AddTailValue(_stMoverDataSend); // add first mover to list of _ItfStations[_nStartStation]
+
+        IF (_stListResult.wState <> 0)
+        THEN
+          _eStateError          := _eState;
+          _eState               := E_PROGRESS.PROGRESS_ERROR;
+  
+          _stMsg.eType          := E_MessageType.eMessageError;
+          _stMsg.eSubdevice     := e_Subdevice.TransportUnit_Start;
+          _stMsg.iErrorNumber   := _stListResult.wState;
+          _stMsg.sText          := TO_STRING(_eState);
+          _stMsg.sText          := concat(_stMsg.sText, ': AddTailValue');
+          f_MessageSet(_stMsg);
+        END_IF
+      ELSE
+        _eStateError            := _eState;
+        _eState                 := E_PROGRESS.PROGRESS_ERROR;
+
+        _stMsg.eType            := E_MessageType.eMessageError;
+        _stMsg.eSubdevice       := e_Subdevice.TransportUnit_Start;
+        _stMsg.iErrorNumber     := _nStationStartLoc;
+        _stMsg.sText            := TO_STRING(_eState);
+        _stMsg.sText            := concat(_stMsg.sText, ': StationStartIndex invalid');
+        f_MessageSet(_stMsg);
+      END_IF
     END_IF
 
   //---------------------------------------------------------------------------
@@ -2354,12 +2304,22 @@ OF
       // write ticket for mover in station list
       _stMoverDataSend.nMask          := TO_USINT(EXPT(2,_StationStart.nConfiguredStopCount))-1;
       _stMoverDataSend.nMoverId       := TO_USINT(_nMover);
-      _stMoverDataSend.nTargetStation := TO_USINT(_nStartStation);
+      _stMoverDataSend.nTargetStation := TO_USINT(_nStationStartLoc);
 
-      IF (_nStartStation > 0) AND
-         (_nStartStation < MAX_STATION+1)
+      // _nStartStation cannot be zero at this point
+      _stListResult             := _ItfStationList[_nStationStartLoc].AddTailValue(_stMoverDataSend); // enter in list
+
+      IF (_stListResult.wState <> 0)
       THEN
-        _stListResult                 := _ItfStationList[_nStartStation].AddTailValue(_stMoverDataSend); // enter in list
+        _eStateError            := _eState;
+        _eState                 := E_PROGRESS.PROGRESS_ERROR;
+
+        _stMsg.eType            := E_MessageType.eMessageError;
+        _stMsg.eSubdevice       := e_Subdevice.TransportUnit_Start;
+        _stMsg.iErrorNumber     := _stListResult.wState;
+        _stMsg.sText            := TO_STRING(_eState);
+        _stMsg.sText            := concat(_stMsg.sText, ': AddTailValue');
+        f_MessageSet(_stMsg);
       END_IF
     END_IF
 
@@ -2379,7 +2339,6 @@ OF
         _stMsg.sText            := concat(_stMsg.sText, TO_STRING(_eState));
         f_MessageSet(_stMsg);
       END_IF
-      GVL_MSG_XTS.TransportMessageCtrl.Cmd  := E_MESSAGE_CTRL.MSG_CTRL_WRITE;
     ELSE
       _nMover                   := _nMover + 1;
       IF (_stMoveData.rPos < _MoverInfo[_nMover].rAbsActPos)
@@ -2547,7 +2506,10 @@ END_VAR
       <LineId Id="9" Count="0" />
     </LineIds>
     <LineIds Name="fb_TransportUnit.Check">
-      <LineId Id="207" Count="12" />
+      <LineId Id="344" Count="5" />
+      <LineId Id="207" Count="3" />
+      <LineId Id="350" Count="0" />
+      <LineId Id="211" Count="2" />
       <LineId Id="222" Count="2" />
       <LineId Id="327" Count="0" />
       <LineId Id="225" Count="5" />
@@ -2607,7 +2569,9 @@ END_VAR
       <LineId Id="52" Count="0" />
       <LineId Id="78" Count="1" />
       <LineId Id="89" Count="0" />
-      <LineId Id="80" Count="1" />
+      <LineId Id="80" Count="0" />
+      <LineId Id="217" Count="0" />
+      <LineId Id="81" Count="0" />
       <LineId Id="83" Count="1" />
       <LineId Id="146" Count="1" />
       <LineId Id="133" Count="0" />
@@ -2634,6 +2598,7 @@ END_VAR
       <LineId Id="99" Count="0" />
       <LineId Id="160" Count="0" />
       <LineId Id="87" Count="1" />
+      <LineId Id="218" Count="0" />
       <LineId Id="85" Count="0" />
       <LineId Id="76" Count="0" />
       <LineId Id="21" Count="0" />
@@ -2776,9 +2741,21 @@ END_VAR
       <LineId Id="324" Count="10" />
       <LineId Id="237" Count="8" />
       <LineId Id="321" Count="0" />
-      <LineId Id="246" Count="13" />
-      <LineId Id="322" Count="0" />
-      <LineId Id="260" Count="11" />
+      <LineId Id="246" Count="6" />
+      <LineId Id="336" Count="2" />
+      <LineId Id="340" Count="1" />
+      <LineId Id="339" Count="0" />
+      <LineId Id="264" Count="5" />
+      <LineId Id="342" Count="1" />
+      <LineId Id="270" Count="0" />
+      <LineId Id="344" Count="0" />
+      <LineId Id="346" Count="0" />
+      <LineId Id="348" Count="0" />
+      <LineId Id="347" Count="0" />
+      <LineId Id="349" Count="0" />
+      <LineId Id="351" Count="0" />
+      <LineId Id="350" Count="0" />
+      <LineId Id="345" Count="0" />
       <LineId Id="282" Count="28" />
       <LineId Id="5" Count="0" />
     </LineIds>
@@ -2820,20 +2797,21 @@ END_VAR
       <LineId Id="132" Count="7" />
       <LineId Id="198" Count="1" />
       <LineId Id="197" Count="0" />
-      <LineId Id="290" Count="5" />
+      <LineId Id="292" Count="0" />
       <LineId Id="141" Count="5" />
-      <LineId Id="296" Count="5" />
+      <LineId Id="298" Count="0" />
       <LineId Id="148" Count="3" />
       <LineId Id="242" Count="0" />
-      <LineId Id="152" Count="12" />
-      <LineId Id="308" Count="0" />
-      <LineId Id="302" Count="5" />
-      <LineId Id="165" Count="16" />
-      <LineId Id="200" Count="5" />
+      <LineId Id="152" Count="4" />
+      <LineId Id="321" Count="0" />
+      <LineId Id="157" Count="6" />
+      <LineId Id="172" Count="9" />
+      <LineId Id="200" Count="2" />
+      <LineId Id="205" Count="0" />
       <LineId Id="267" Count="6" />
       <LineId Id="277" Count="0" />
       <LineId Id="274" Count="2" />
-      <LineId Id="206" Count="6" />
+      <LineId Id="210" Count="2" />
       <LineId Id="229" Count="2" />
       <LineId Id="243" Count="3" />
       <LineId Id="248" Count="5" />
@@ -2940,25 +2918,6 @@ END_VAR
       <LineId Id="2" Count="0" />
       <LineId Id="5" Count="0" />
     </LineIds>
-    <LineIds Name="fb_TransportUnit.Template">
-      <LineId Id="365" Count="0" />
-      <LineId Id="269" Count="0" />
-      <LineId Id="346" Count="2" />
-      <LineId Id="364" Count="0" />
-      <LineId Id="270" Count="0" />
-      <LineId Id="349" Count="3" />
-      <LineId Id="271" Count="0" />
-      <LineId Id="366" Count="0" />
-      <LineId Id="273" Count="5" />
-      <LineId Id="335" Count="0" />
-      <LineId Id="280" Count="8" />
-      <LineId Id="292" Count="5" />
-      <LineId Id="301" Count="4" />
-      <LineId Id="309" Count="4" />
-      <LineId Id="363" Count="0" />
-      <LineId Id="317" Count="5" />
-      <LineId Id="5" Count="0" />
-    </LineIds>
     <LineIds Name="fb_TransportUnit.TransportRestart">
       <LineId Id="11" Count="18" />
       <LineId Id="168" Count="0" />
@@ -3025,7 +2984,34 @@ END_VAR
     <LineIds Name="fb_TransportUnit.TransportStart">
       <LineId Id="586" Count="46" />
       <LineId Id="782" Count="10" />
-      <LineId Id="633" Count="147" />
+      <LineId Id="633" Count="2" />
+      <LineId Id="822" Count="0" />
+      <LineId Id="636" Count="0" />
+      <LineId Id="823" Count="0" />
+      <LineId Id="637" Count="5" />
+      <LineId Id="824" Count="10" />
+      <LineId Id="643" Count="30" />
+      <LineId Id="854" Count="0" />
+      <LineId Id="881" Count="0" />
+      <LineId Id="674" Count="5" />
+      <LineId Id="872" Count="4" />
+      <LineId Id="871" Count="0" />
+      <LineId Id="869" Count="0" />
+      <LineId Id="680" Count="10" />
+      <LineId Id="855" Count="0" />
+      <LineId Id="857" Count="11" />
+      <LineId Id="835" Count="0" />
+      <LineId Id="852" Count="1" />
+      <LineId Id="851" Count="0" />
+      <LineId Id="837" Count="5" />
+      <LineId Id="691" Count="0" />
+      <LineId Id="699" Count="43" />
+      <LineId Id="880" Count="0" />
+      <LineId Id="743" Count="0" />
+      <LineId Id="747" Count="0" />
+      <LineId Id="809" Count="12" />
+      <LineId Id="749" Count="17" />
+      <LineId Id="768" Count="12" />
       <LineId Id="5" Count="0" />
     </LineIds>
     <LineIds Name="fb_TransportUnit.XpuCtrl.Set">

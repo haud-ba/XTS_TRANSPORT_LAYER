@@ -137,27 +137,30 @@ END_VAR]]></Declaration>
 //-----------------------------------------------------------------------------
 // reference checks
 //-----------------------------------------------------------------------------
-IF NOT __ISVALIDREF(_Ctrl)
-THEN
-  _eCheck                   := E_YARD_CHECK.POINTER_CTRL_INVALID;
-  RETURN;
-END_IF
-
 IF NOT __ISVALIDREF(_State)
 THEN
   _eCheck                   := E_YARD_CHECK.POINTER_STATE_INVALID;
   RETURN;
 END_IF
 
+IF NOT __ISVALIDREF(_Ctrl)
+THEN
+  _eCheck                   := E_YARD_CHECK.POINTER_CTRL_INVALID;
+  _State.Check              := _eCheck;
+  RETURN;
+END_IF
+
 IF NOT __ISVALIDREF(_XtsTransportCtrl)
 THEN
   _eCheck                   := E_YARD_CHECK.POINTER_TRANSPORT_CTRL_INVALID;
+  _State.Check              := _eCheck;
   RETURN;
 END_IF
 
 IF NOT __ISVALIDREF(_XtsTransportState)
 THEN
   _eCheck                   := E_YARD_CHECK.POINTER_TRANSPORT_STATE_INVALID;
+  _State.Check              := _eCheck;
   RETURN;
 END_IF
 
@@ -166,6 +169,7 @@ DO
   IF NOT (_ItfCollectors[_nIdx] <> 0)
   THEN
     _eCheck                 := E_YARD_CHECK.POINTER_COLLECTOR_ITF_INVALID;
+    _State.Check            := _eCheck;
     RETURN;
   END_IF
 END_FOR
@@ -173,6 +177,7 @@ END_FOR
 IF NOT (_ItfTicketList <> 0)
 THEN
   _eCheck                   := E_YARD_CHECK.REFERENCE_TICKET_LIST_ITF_INVALID;
+  _State.Check              := _eCheck;
   RETURN;
 END_IF
 
@@ -247,7 +252,8 @@ OF
     THEN
       IF (_nRep < 3)
       THEN
-        _XtsTransportCtrl.Cmd   := E_XTS_TRANSPORT_CTRL.CMD_NULL;
+        // clear for one cycle then retry
+        _XtsTransportCtrl.Cmd   := E_XTS_TRANSPORT_CTRL.CMD_NULL; // NULL to clear the TransportUnit command interface
         _nRep                   := _nRep + 1;
       ELSE
         _nErr                   := _eState;
@@ -1146,10 +1152,10 @@ END_VAR
       <LineId Id="1" Count="71" />
     </LineIds>
     <LineIds Name="fb_YardMaster.Check">
-      <LineId Id="1" Count="50" />
+      <LineId Id="1" Count="55" />
     </LineIds>
     <LineIds Name="fb_YardMaster.Clear">
-      <LineId Id="1" Count="145" />
+      <LineId Id="1" Count="146" />
     </LineIds>
     <LineIds Name="fb_YardMaster.Cmd">
       <LineId Id="1" Count="74" />
