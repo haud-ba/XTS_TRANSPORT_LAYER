@@ -58,13 +58,16 @@ VAR
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[IF NOT Check() THEN RETURN; END_IF
-
+      <ST><![CDATA[//-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------
+// set message device
+//-----------------------------------------------------------------------------
 _stMsg.eDevice                := e_Device.Device_MoverSelector;
-
-// copy to local for debug
+//-----------------------------------------------------------------------------
+IF NOT Check() THEN RETURN; END_IF
+//-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------
 _eCmd                         := _stCtrl.Control.Cmd;
-
 // cyclic check for command change
 // get state for cmd
 IF (_eCmd <> _eCmdOld)
@@ -374,8 +377,9 @@ END_VAR
       </Set>
     </Property>
     <LineIds Name="fb_MoverSelector">
-      <LineId Id="126" Count="0" />
-      <LineId Id="2" Count="22" />
+      <LineId Id="134" Count="8" />
+      <LineId Id="6" Count="0" />
+      <LineId Id="8" Count="16" />
       <LineId Id="26" Count="16" />
       <LineId Id="44" Count="8" />
       <LineId Id="127" Count="0" />

@@ -100,10 +100,15 @@ VAR
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[IF NOT Check() THEN RETURN; END_IF
-
+      <ST><![CDATA[//-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------
+// set message device
+//-----------------------------------------------------------------------------
 _stMsg.eDevice                  := XtsTransportUnit + 1;
-
+//-----------------------------------------------------------------------------
+IF NOT Check() THEN RETURN; END_IF
+//-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------
 _eCmd                           := _stCtrl.Cmd;
 // check for command change
 // get state for cmd
@@ -243,41 +248,45 @@ THEN
   RETURN;
 END_IF
 
-_stState.Check                  := _eCheck;
-
 IF NOT __ISVALIDREF(_XpuCtrl)
 THEN
   _eCheck                     := E_XTS_TRANSPORT_CHECK.POINTER_NULL_XPU_CTRL;
+  _stState.Check              := _eCheck;
   RETURN;
 END_IF
 
 IF NOT __ISVALIDREF(_XpuState)
 THEN
   _eCheck                     := E_XTS_TRANSPORT_CHECK.POINTER_NULL_XPU_STATE;
+  _stState.Check              := _eCheck;
   RETURN;
 END_IF
 
 IF NOT __ISVALIDREF(_XpuInfo)
 THEN
   _eCheck                     := E_XTS_TRANSPORT_CHECK.POINTER_NULL_XPU_INFO;
+  _stState.Check              := _eCheck;
   RETURN;
 END_IF
 
 IF NOT (_GroupItf <> 0)
 THEN
   _eCheck                     := E_XTS_TRANSPORT_CHECK.POINTER_NULL_GROUP_ITF;
+  _stState.Check              := _eCheck;
   RETURN;
 END_IF
 
 IF NOT __ISVALIDREF(_GroupInfo)
 THEN
   _eCheck                     := E_XTS_TRANSPORT_CHECK.POINTER_NULL_GROUP_INFO;
+  _stState.Check              := _eCheck;
   RETURN;
 END_IF
 
 IF NOT __ISVALIDREF(_MoverItf)
 THEN
   _eCheck                     := E_XTS_TRANSPORT_CHECK.POINTER_NULL_MOVER;
+  _stState.Check              := _eCheck;
   RETURN;
 END_IF
 
@@ -286,6 +295,7 @@ DO
   IF NOT (_MoverItf[_idx] <> 0)
   THEN
     _eCheck                   := E_XTS_TRANSPORT_CHECK.POINTER_NULL_MOVER_ITF;
+    _stState.Check            := _eCheck;
     RETURN;
   END_IF
 END_FOR
@@ -293,48 +303,56 @@ END_FOR
 IF NOT __ISVALIDREF(_MoverInfo)
 THEN
   _eCheck                     := E_XTS_TRANSPORT_CHECK.POINTER_NULL_MOVER_INFO;
+  _stState.Check              := _eCheck;
   RETURN;
 END_IF
 
 IF NOT __ISVALIDREF(_MoverLastPosition)
 THEN
   _eCheck                     := E_XTS_TRANSPORT_CHECK.POINTER_NULL_MOVER_LAST_POS;
+  _stState.Check              := _eCheck;
   RETURN;
 END_IF
 
 IF NOT __ISVALIDREF(_MoverLastGap)
 THEN
   _eCheck                     := E_XTS_TRANSPORT_CHECK.POINTER_NULL_MOVER_LAST_GAP;
+  _stState.Check              := _eCheck;
   RETURN;
 END_IF
 
 IF NOT __ISVALIDREF(_StationStart)
 THEN
   _eCheck                     := E_XTS_TRANSPORT_CHECK.POINTER_NULL_STATION_START;
+  _stState.Check              := _eCheck;
   RETURN;
 END_IF
 
 IF NOT __ISVALIDREF(_ItfStationList)
 THEN
   _eCheck                     := E_XTS_TRANSPORT_CHECK.POINTER_NULL_STATION_ITF;
+  _stState.Check              := _eCheck;
   RETURN;
 END_IF
 
 IF NOT __ISVALIDREF(_StationControl)
 THEN
   _eCheck                     := E_XTS_TRANSPORT_CHECK.POINTER_NULL_STATION_CONTROL;
+  _stState.Check              := _eCheck;
   RETURN;
 END_IF
 
 IF NOT __ISVALIDREF(_StationState)
 THEN
   _eCheck                     := E_XTS_TRANSPORT_CHECK.POINTER_NULL_STATION_STATE;
+  _stState.Check              := _eCheck;
   RETURN;
 END_IF
 
 IF NOT __ISVALIDREF(_ItfStationCtrl)
 THEN
   _eCheck                     := E_XTS_TRANSPORT_CHECK.POINTER_NULL_STATION_CTRL_ITF;
+  _stState.Check              := _eCheck;
   RETURN;
 END_IF
 
@@ -343,12 +361,14 @@ DO
   IF NOT (_ItfStationCtrl[_idx] <> 0)
   THEN
     _eCheck                   := E_XTS_TRANSPORT_CHECK.POINTER_NULL_STATION_CTRL_ITF;
+    _stState.Check            := _eCheck;
     RETURN;
   END_IF
 END_FOR
 
 
 _eCheck                       := E_XTS_TRANSPORT_CHECK.DONE_CHECK;
+_stState.Check                := _eCheck;
 Check                         := TRUE;
 ]]></ST>
       </Implementation>
@@ -2508,7 +2528,8 @@ END_VAR
       </Set>
     </Property>
     <LineIds Name="fb_TransportUnit">
-      <LineId Id="1884" Count="38" />
+      <LineId Id="2035" Count="9" />
+      <LineId Id="1889" Count="33" />
       <LineId Id="2033" Count="1" />
       <LineId Id="2010" Count="8" />
       <LineId Id="2021" Count="2" />
@@ -2526,7 +2547,42 @@ END_VAR
       <LineId Id="9" Count="0" />
     </LineIds>
     <LineIds Name="fb_TransportUnit.Check">
-      <LineId Id="207" Count="119" />
+      <LineId Id="207" Count="12" />
+      <LineId Id="222" Count="2" />
+      <LineId Id="327" Count="0" />
+      <LineId Id="225" Count="5" />
+      <LineId Id="328" Count="0" />
+      <LineId Id="231" Count="5" />
+      <LineId Id="329" Count="0" />
+      <LineId Id="237" Count="5" />
+      <LineId Id="330" Count="0" />
+      <LineId Id="243" Count="5" />
+      <LineId Id="331" Count="0" />
+      <LineId Id="249" Count="5" />
+      <LineId Id="332" Count="0" />
+      <LineId Id="255" Count="7" />
+      <LineId Id="333" Count="0" />
+      <LineId Id="263" Count="6" />
+      <LineId Id="334" Count="0" />
+      <LineId Id="270" Count="5" />
+      <LineId Id="335" Count="0" />
+      <LineId Id="276" Count="5" />
+      <LineId Id="336" Count="0" />
+      <LineId Id="282" Count="5" />
+      <LineId Id="337" Count="0" />
+      <LineId Id="288" Count="5" />
+      <LineId Id="338" Count="0" />
+      <LineId Id="294" Count="5" />
+      <LineId Id="339" Count="0" />
+      <LineId Id="300" Count="5" />
+      <LineId Id="340" Count="0" />
+      <LineId Id="306" Count="5" />
+      <LineId Id="341" Count="0" />
+      <LineId Id="312" Count="7" />
+      <LineId Id="342" Count="0" />
+      <LineId Id="320" Count="5" />
+      <LineId Id="343" Count="0" />
+      <LineId Id="326" Count="0" />
       <LineId Id="33" Count="0" />
     </LineIds>
     <LineIds Name="fb_TransportUnit.Cmd">

@@ -52,12 +52,14 @@ VAR
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[IF NOT Check() THEN RETURN; END_IF
-//-----------------------------------------------------------------------------
+      <ST><![CDATA[//-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
 // set message device
 //-----------------------------------------------------------------------------
 _stMsg.eDevice                  := e_Device.YardMaster;
+//-----------------------------------------------------------------------------
+IF NOT Check() THEN RETURN; END_IF
+//-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
 _eCmd                           := _Ctrl.Cmd;
 // check for command change
@@ -177,6 +179,7 @@ END_IF
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
 _eCheck                     := E_YARD_CHECK.CHECK_DONE;
+_State.Check                := _eCheck;
 Check                       := TRUE;
 
 
@@ -1140,10 +1143,10 @@ END_VAR
       </Set>
     </Property>
     <LineIds Name="fb_YardMaster">
-      <LineId Id="1" Count="69" />
+      <LineId Id="1" Count="71" />
     </LineIds>
     <LineIds Name="fb_YardMaster.Check">
-      <LineId Id="1" Count="49" />
+      <LineId Id="1" Count="50" />
     </LineIds>
     <LineIds Name="fb_YardMaster.Clear">
       <LineId Id="1" Count="145" />

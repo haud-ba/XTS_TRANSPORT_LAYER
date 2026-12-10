@@ -37,12 +37,16 @@ VAR
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[IF NOT Check() THEN RETURN; END_IF
-
+      <ST><![CDATA[//-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------
+// set message device
+//-----------------------------------------------------------------------------
 _stMsg.eDevice                := e_Device.Xpu + _nXpu;
-
+//-----------------------------------------------------------------------------
+IF NOT Check() THEN RETURN; END_IF
+//-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------
 _eCmd                         := _Ctrl.Cmd;
-
 // check for command change
 // get state for cmd
 IF (_eCmd <> _eCmdOld)
@@ -437,9 +441,8 @@ END_VAR
       </Set>
     </Property>
     <LineIds Name="fb_XpuCtrl">
-      <LineId Id="947" Count="0" />
-      <LineId Id="1034" Count="0" />
-      <LineId Id="948" Count="15" />
+      <LineId Id="1037" Count="9" />
+      <LineId Id="952" Count="11" />
       <LineId Id="1035" Count="0" />
       <LineId Id="964" Count="34" />
       <LineId Id="53" Count="0" />

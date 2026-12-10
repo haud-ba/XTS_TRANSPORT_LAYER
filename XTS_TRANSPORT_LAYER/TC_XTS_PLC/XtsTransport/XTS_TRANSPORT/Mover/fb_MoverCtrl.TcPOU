@@ -40,13 +40,16 @@ VAR
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[IF NOT Check() THEN RETURN; END_IF
-
+      <ST><![CDATA[//-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------
+// set message device
+//-----------------------------------------------------------------------------
 _stMsg.eDevice                := e_Device.Mover + _nMoverId;
-
-// copy to local for debug
+//-----------------------------------------------------------------------------
+IF NOT Check() THEN RETURN; END_IF
+//-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------
 _eCmd                         := _stCtrl[_nMoverId].Cmd;
-
 // cyclic check for command change
 // get state for cmd
 IF (_eCmd <> _eCmdOld)
@@ -124,7 +127,7 @@ END_CASE
 // The things that should not be
 
 IF NOT (_nMoverId > 0) OR
-   NOT (_nMoverId < MAX_MOVER-1)
+   NOT (_nMoverId < MAX_MOVER+1)
 THEN
   _eCheck                     := E_MOVER_CHECK.MOVER_ID_INVALID;
   RETURN;
@@ -295,11 +298,9 @@ END_VAR
       </Set>
     </Property>
     <LineIds Name="fb_MoverCtrl">
-      <LineId Id="959" Count="0" />
-      <LineId Id="1189" Count="0" />
-      <LineId Id="1188" Count="0" />
-      <LineId Id="960" Count="0" />
-      <LineId Id="965" Count="11" />
+      <LineId Id="1308" Count="8" />
+      <LineId Id="966" Count="0" />
+      <LineId Id="968" Count="8" />
       <LineId Id="1020" Count="9" />
       <LineId Id="1304" Count="1" />
       <LineId Id="1030" Count="5" />
