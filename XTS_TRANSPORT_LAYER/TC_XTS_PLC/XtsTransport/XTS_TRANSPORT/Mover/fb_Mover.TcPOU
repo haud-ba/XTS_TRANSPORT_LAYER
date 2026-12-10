@@ -1827,7 +1827,7 @@ OF
     IF _fbSendAbsCa.Error
     THEN
       _bError                 := TRUE;
-      _nErrorId               := _fbMoveAbsCa.ErrorId;
+      _nErrorId               := _fbSendAbsCa.ErrorId;
       _stInfo.nErrorId        := _nErrorId;
       _fbSendAbsCa( 
             Axis              := _Mover, 

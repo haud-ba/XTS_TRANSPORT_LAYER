@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.20">
   <POU Name="MAPPING_XTS_in" Id="{8dd0786d-fea2-4980-ab29-35b8e8f9591e}" SpecialFunc="None">
     <Declaration><![CDATA[PROGRAM MAPPING_XTS_in
 //-----------------------------------------------------------------------------------------------------------------
@@ -50,7 +50,7 @@ VAR
 //-----------------------------------------------------------------------------------------------------------------
 //  - bypass and state info
 //-----------------------------------------------------------------------------------------------------------------
-  bBypass                   : BOOL    := TRUE;  // local switch for local control
+  bBypass                   : BOOL;  // local switch for local control
   sMappingCheck             : STRING;           // Work invigorates the spirit.
 //-----------------------------------------------------------------------------------------------------------------
 //  - compiler defines check
@@ -274,7 +274,8 @@ Check                   := TRUE;
       </Implementation>
     </Method>
     <LineIds Name="MAPPING_XTS_in">
-      <LineId Id="1" Count="52" />
+      <LineId Id="54" Count="0" />
+      <LineId Id="2" Count="51" />
     </LineIds>
     <LineIds Name="MAPPING_XTS_in.BypassSwitch.Get">
       <LineId Id="1" Count="1" />
