@@ -296,7 +296,7 @@ END_IF
       </Implementation>
     </Method>
     <Method Name="GetMoverInStation" Id="{4b76e008-5398-4da7-812c-fea48c4582fc}">
-      <Declaration><![CDATA[METHOD GetMoverInStation : ST_MOVER_INFO // mover in station info
+      <Declaration><![CDATA[METHOD GetMoverInStation : ST_MOVER_INFO // mover in station info, if there is no mover in station no info gets filled
 VAR_INPUT
   nStation            : UINT;   // index of GVL_XTS.StationState[nStation]
 END_VAR
@@ -504,6 +504,7 @@ DO
       _wError               := BitSet(_wError,     (_idx - _nStationFirst));
 
     E_STATION_STATE.STATION_ERROR_FATAL:
+      _wError               := BitSet(_wError,     (_idx - _nStationFirst));
       _wErrorFatal          := BitSet(_wErrorFatal,(_idx - _nStationFirst));
 
   END_CASE
@@ -780,7 +781,9 @@ To_T_Process      := wtmp;]]></ST>
       <LineId Id="1" Count="1" />
     </LineIds>
     <LineIds Name="fb_StationCollector.States">
-      <LineId Id="1" Count="210" />
+      <LineId Id="1" Count="94" />
+      <LineId Id="212" Count="0" />
+      <LineId Id="96" Count="115" />
     </LineIds>
     <LineIds Name="fb_StationCollector.StationCount.Get">
       <LineId Id="1" Count="2" />

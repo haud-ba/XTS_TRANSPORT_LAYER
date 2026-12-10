@@ -243,26 +243,27 @@ END_FOR
 //
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
+// Message device identification
+//-------------------------------------------------------------------------------------------------
+_stMsg.eDevice                      := e_Device.Process + TO_UINT(_nProcessId);
+//-------------------------------------------------------------------------------------------------
+//-------------------------------------------------------------------------------------------------
 // reference checks
 //-------------------------------------------------------------------------------------------------
-IF NOT __ISVALIDREF(_stControl)
-THEN
-  _eCheck                           := E_PROCESS_CHECK.REFERENCE_CTRL_INVALID;
-  Cycle                             := E_PROGRESS.PROGRESS_ERROR;
-  RETURN;
-END_IF
-
 IF NOT __ISVALIDREF(_stState)
 THEN
   _eCheck                           := E_PROCESS_CHECK.REFERENCE_STATE_INVALID;
   Cycle                             := E_PROGRESS.PROGRESS_ERROR;
   RETURN;
 END_IF
-//-------------------------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------------
-// Message device identification
-//-------------------------------------------------------------------------------------------------
-_stMsg.eDevice                      := e_Device.Process + TO_UINT(_nProcessId);
+
+IF NOT __ISVALIDREF(_stControl)
+THEN
+  _eCheck                           := E_PROCESS_CHECK.REFERENCE_CTRL_INVALID;
+  _stState.Check                    := _eCheck;
+  Cycle                             := E_PROGRESS.PROGRESS_ERROR;
+  RETURN;
+END_IF
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 // plausibility checks
@@ -762,6 +763,10 @@ _stState.Result                     := _eStateProgress;
 //-------------------------------------------------------------------------------------------------
 _stState.Check                      := _eCheck;
 //-------------------------------------------------------------------------------------------------
+// _wError from StationCollector
+//-------------------------------------------------------------------------------------------------
+_stState.Error                      := _wError;
+//-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 // _eCmd - command switch
 //-------------------------------------------------------------------------------------------------
@@ -800,6 +805,21 @@ THEN
 	Init                          := E_PROGRESS.PROGRESS_ERROR; 
 	RETURN; 
 END_IF
+IF NOT __ISVALIDREF(_stState)
+THEN
+  _eCheck                       := E_PROCESS_CHECK.REFERENCE_STATE_INVALID;
+  Init                          := E_PROGRESS.PROGRESS_ERROR;
+  RETURN;
+END_IF
+
+IF NOT __ISVALIDREF(_stControl)
+THEN
+  _eCheck                       := E_PROCESS_CHECK.REFERENCE_CTRL_INVALID;
+  _stState.Check                := _eCheck;
+  Init                          := E_PROGRESS.PROGRESS_ERROR;
+  RETURN;
+END_IF
+
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
 CASE _eState
@@ -833,7 +853,7 @@ CASE _eState
 OF
   E_PROGRESS.PROGRESS_BUSY:
     // clean up one at a time
-    _stStationCtrl[_nIndexStation].Cmd  := E_STATION_CTRL.STATION_INIT;
+    _stStationCtrl[_nIndexStation].Cmd  := E_STATION_CTRL.STATION_INIT; // force the station to clear
     _eState                             := E_PROGRESS.PROGRESS_PREPARE;
 
     IF (_MessageLevel > E_MessageType.eMessageInfo)
@@ -1133,14 +1153,27 @@ END_VAR
       <LineId Id="138" Count="0" />
     </LineIds>
     <LineIds Name="fb_ProcessCollector.Cycle">
-      <LineId Id="533" Count="60" />
+      <LineId Id="533" Count="5" />
+      <LineId Id="1089" Count="3" />
+      <LineId Id="1087" Count="0" />
+      <LineId Id="539" Count="2" />
+      <LineId Id="1079" Count="6" />
+      <LineId Id="542" Count="2" />
+      <LineId Id="1086" Count="0" />
+      <LineId Id="545" Count="2" />
+      <LineId Id="560" Count="33" />
       <LineId Id="1072" Count="0" />
       <LineId Id="595" Count="21" />
-      <LineId Id="618" Count="453" />
+      <LineId Id="618" Count="440" />
+      <LineId Id="1093" Count="3" />
+      <LineId Id="1059" Count="12" />
       <LineId Id="519" Count="0" />
     </LineIds>
     <LineIds Name="fb_ProcessCollector.Init">
-      <LineId Id="1" Count="17" />
+      <LineId Id="1" Count="10" />
+      <LineId Id="217" Count="13" />
+      <LineId Id="216" Count="0" />
+      <LineId Id="12" Count="6" />
       <LineId Id="133" Count="0" />
       <LineId Id="19" Count="8" />
       <LineId Id="31" Count="1" />
