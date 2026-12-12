@@ -227,17 +227,16 @@ END_VAR
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[// check pointer and interface
-IF NOT Check() THEN Init := e_progress.PROGRESS_ERROR; RETURN; END_IF
+IF NOT Check() THEN Init := E_PROGRESS.PROGRESS_ERROR; RETURN; END_IF
 
 _stState[_nStationId].nMask       := 0;
 _stState[_nStationId].nMoverId    := 0;
 
-_eFatalError                      := E_STATION_STATE.STATION_ERROR_NULL;
-
-_stState[_nStationId].State      := E_STATION_STATE.STATION_INIT;
-
 IF _ItfStation[_nStationId].InitList()
 THEN
+  _eFatalError                    := E_STATION_STATE.STATION_ERROR_NULL;
+  _stState[_nStationId].State     := E_STATION_STATE.STATION_INIT;
+
   IF (_eMessageLevel = E_MessageType.eMessageVerbose)
   THEN
     _stMsg.eType                  := E_MessageType.eMessageVerbose;
@@ -251,14 +250,17 @@ THEN
   Init                            := E_PROGRESS.PROGRESS_DONE;
 
 ELSE
-    _stMsg.eType                  := E_MessageType.eMessageError;
-    _stMsg.eSubdevice             := Stationstate;
-    _stMsg.iErrorNumber           := 0;
-    _stMsg.sText                  := concat('_ItfStation.InitList', ': ');
-    _stMsg.sText                  := concat(_stMsg.sText, TO_STRING(E_PROGRESS.PROGRESS_ERROR));
-    f_MessageSet(_stMsg);
+  _eFatalError                    := E_STATION_STATE.STATION_ERROR_LIST_INIT;
+  _stState[_nStationId].State     := E_STATION_STATE.STATION_ERROR_FATAL;
 
-  Init                            := e_progress.PROGRESS_ERROR;
+  _stMsg.eType                    := E_MessageType.eMessageError;
+  _stMsg.eSubdevice               := Stationstate;
+  _stMsg.iErrorNumber             := 0;
+  _stMsg.sText                    := concat('_ItfStation.InitList', ': ');
+  _stMsg.sText                    := concat(_stMsg.sText, TO_STRING(E_PROGRESS.PROGRESS_ERROR));
+  f_MessageSet(_stMsg);
+
+  Init                            := E_PROGRESS.PROGRESS_ERROR;
 END_IF
 ]]></ST>
       </Implementation>
@@ -501,8 +503,14 @@ END_VAR
       <LineId Id="1" Count="0" />
     </LineIds>
     <LineIds Name="fb_StationBase.Init">
-      <LineId Id="1" Count="8" />
-      <LineId Id="11" Count="25" />
+      <LineId Id="1" Count="5" />
+      <LineId Id="12" Count="1" />
+      <LineId Id="41" Count="0" />
+      <LineId Id="37" Count="1" />
+      <LineId Id="14" Count="12" />
+      <LineId Id="42" Count="0" />
+      <LineId Id="39" Count="1" />
+      <LineId Id="27" Count="9" />
     </LineIds>
     <LineIds Name="fb_StationBase.ItfMover.Set">
       <LineId Id="1" Count="1" />

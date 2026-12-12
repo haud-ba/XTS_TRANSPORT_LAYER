@@ -53,6 +53,11 @@ END_VAR
     <Implementation>
       <ST><![CDATA[//-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
+// set message device
+//-----------------------------------------------------------------------------
+_stMsg.eDevice            := e_Device.Conductor + TO_UINT(_nConductor);
+//-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------
 // check pointer and interface
 // set message device identification
 //-----------------------------------------------------------------------------
@@ -275,6 +280,8 @@ OF
             f_MessageSet(_stMsg);
 
             _eStateProgress                   := E_PROGRESS.PROGRESS_ERROR;
+            _stState.ProcessState             := _eStateInstance;
+            _stState.ProcessProgress          := _eStateProgress;
             RETURN;
           END_IF
 
@@ -441,50 +448,49 @@ END_VAR]]></Declaration>
 //-----------------------------------------------------------------------------
 // pointer checks
 //-----------------------------------------------------------------------------
-IF NOT __ISVALIDREF(_stCtrl)
-THEN
-  _eCheck                 := E_INSTANCE_CHECK.INVALID_INSTANCE_CONTROL_REFERENCE;
-  RETURN;
-END_IF
-
 IF NOT __ISVALIDREF(_stState)
 THEN
   _eCheck                 := E_INSTANCE_CHECK.INVALID_INSTANCE_STATE_REFERENCE;
   RETURN;
 END_IF
 
+IF NOT __ISVALIDREF(_stCtrl)
+THEN
+  _eCheck                 := E_INSTANCE_CHECK.INVALID_INSTANCE_CONTROL_REFERENCE;
+  _stState.ProcessCheck   := _eCheck;
+  RETURN;
+END_IF
+
 IF NOT __ISVALIDREF(_stListCtrl)
 THEN
   _eCheck                 := E_INSTANCE_CHECK.CTRL_CYCLIC_LIST_REFERENCE_INVALID;
+  _stState.ProcessCheck   := _eCheck;
   RETURN;
 END_IF
 
 IF NOT __ISVALIDREF(_stListState)
 THEN
   _eCheck                 := E_INSTANCE_CHECK.STATE_CYCLIC_LIST_REFERENCE_INVALID;
+  _stState.ProcessCheck   := _eCheck;
   RETURN;
 END_IF
 
 IF NOT __ISVALIDREF(_stListDataInput)
 THEN
   _eCheck                 := E_INSTANCE_CHECK.DATA_CYCLIC_LIST_REFERENCE_INVALID;
+  _stState.ProcessCheck   := _eCheck;
   RETURN;
 END_IF
 
 IF NOT (_ItfTicketList <> 0)
 THEN
   _eCheck                 := E_INSTANCE_CHECK.TICKET_LIST_ITF_INVALID;
+  _stState.ProcessCheck   := _eCheck;
   RETURN;
 END_IF
 
-//-----------------------------------------------------------------------------
-//-----------------------------------------------------------------------------
-// set message device
-//-----------------------------------------------------------------------------
-_stMsg.eDevice            := e_Device.Conductor + TO_UINT(_nConductor);
-//-----------------------------------------------------------------------------
-//-----------------------------------------------------------------------------
 _eCheck                   := E_INSTANCE_CHECK.CHECK_DONE;
+_stState.ProcessCheck     := _eCheck;
 Check                     := TRUE;
 
 
@@ -601,7 +607,9 @@ END_VAR
       </Set>
     </Property>
     <LineIds Name="fb_TicketConductor">
-      <LineId Id="334" Count="223" />
+      <LineId Id="668" Count="6" />
+      <LineId Id="336" Count="221" />
+      <LineId Id="676" Count="1" />
       <LineId Id="667" Count="0" />
       <LineId Id="558" Count="8" />
       <LineId Id="666" Count="0" />
@@ -616,7 +624,23 @@ END_VAR
       <LineId Id="1" Count="11" />
     </LineIds>
     <LineIds Name="fb_TicketConductor.Check">
-      <LineId Id="1" Count="51" />
+      <LineId Id="1" Count="3" />
+      <LineId Id="53" Count="5" />
+      <LineId Id="5" Count="2" />
+      <LineId Id="59" Count="0" />
+      <LineId Id="8" Count="2" />
+      <LineId Id="17" Count="2" />
+      <LineId Id="60" Count="0" />
+      <LineId Id="20" Count="5" />
+      <LineId Id="61" Count="0" />
+      <LineId Id="26" Count="5" />
+      <LineId Id="62" Count="0" />
+      <LineId Id="32" Count="5" />
+      <LineId Id="63" Count="0" />
+      <LineId Id="38" Count="2" />
+      <LineId Id="48" Count="0" />
+      <LineId Id="64" Count="0" />
+      <LineId Id="49" Count="3" />
     </LineIds>
     <LineIds Name="fb_TicketConductor.CmdLog">
       <LineId Id="1" Count="9" />

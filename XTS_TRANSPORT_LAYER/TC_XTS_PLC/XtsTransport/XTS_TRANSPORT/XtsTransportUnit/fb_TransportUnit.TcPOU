@@ -419,6 +419,7 @@ ELSE
     OF
       E_XTS_TRANSPORT_CTRL.CMD_IDLE:
         _eState           := E_XTS_TRANSPORT_STATE.TRANSPORT_IDLE;
+        _eResult          := E_PROGRESS.PROGRESS_INIT;
 
       E_XTS_TRANSPORT_CTRL.CMD_MOVER_ENABLE:
         _eState           := E_XTS_TRANSPORT_STATE.TRANSPORT_MOVER_ENABLE;
@@ -2574,6 +2575,7 @@ END_VAR
       <LineId Id="81" Count="0" />
       <LineId Id="83" Count="1" />
       <LineId Id="146" Count="1" />
+      <LineId Id="219" Count="0" />
       <LineId Id="133" Count="0" />
       <LineId Id="49" Count="0" />
       <LineId Id="54" Count="0" />

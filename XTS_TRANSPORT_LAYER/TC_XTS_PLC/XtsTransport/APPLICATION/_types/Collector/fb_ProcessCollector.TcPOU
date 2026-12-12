@@ -31,10 +31,11 @@ VAR
   _stControl      : REFERENCE TO ST_PROCESS_CTRL;  // ctrl via property
   _stState        : REFERENCE TO ST_PROCESS_STATE; // state via property
 
-  _eCmd,                              // command for controlling the XtsStations
-  _eCmdOld        : E_PROCESS_CTRL;   // logging of command on change
-  _eStateProgress : E_PROGRESS;       // progress sub state for process
-  _eResult        : E_PROGRESS;       // progress result for methods
+  _eCmd,                                    // command for controlling the XtsStations
+  _eCmdOld              : E_PROCESS_CTRL;   // logging of command on change
+  _eStateProgress       : E_PROGRESS;       // progress sub state for process
+  _eResult              : E_PROGRESS;       // progress result for methods
+  _eCollectorState      : E_PROGRESS;       // Working hard, or hardly working?
 
   // ctrl words for XtsStations
   {attribute 'displaymode':='bin'}
@@ -271,6 +272,7 @@ END_IF
 IF NOT Check()
 THEN
   // you shall not pass!!
+  _stState.Check                    := _eCheck;
   Cycle                             := E_PROGRESS.PROGRESS_ERROR;
   RETURN;
 END_IF
@@ -283,7 +285,15 @@ END_IF
 //  - sets bit for every XtsStation
 //-------------------------------------------------------------------------------------------------
 //
-States();                           // not just mental, literal
+_eCollectorState                    := States();    // not just mental, literal
+CASE _eCollectorState
+OF
+  E_PROGRESS.PROGRESS_ERROR:
+    _stState.Check                  := _eCheck;
+    Cycle                           := E_PROGRESS.PROGRESS_ERROR;
+    RETURN;
+    
+END_CASE
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
 // process states
@@ -800,11 +810,6 @@ THEN
 	_eState                       := E_PROGRESS.PROGRESS_INIT; 
 END_IF 
 //-----------------------------------------------------------------------------
-IF NOT Check() 
-THEN 
-	Init                          := E_PROGRESS.PROGRESS_ERROR; 
-	RETURN; 
-END_IF
 IF NOT __ISVALIDREF(_stState)
 THEN
   _eCheck                       := E_PROCESS_CHECK.REFERENCE_STATE_INVALID;
@@ -820,6 +825,12 @@ THEN
   RETURN;
 END_IF
 
+IF NOT Check() 
+THEN 
+	Init                          := E_PROGRESS.PROGRESS_ERROR;
+  _stState.Check                := _eCheck; 
+	RETURN; 
+END_IF
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
 CASE _eState
@@ -853,53 +864,57 @@ CASE _eState
 OF
   E_PROGRESS.PROGRESS_BUSY:
     // clean up one at a time
-    _stStationCtrl[_nIndexStation].Cmd  := E_STATION_CTRL.STATION_INIT; // force the station to clear
-    _eState                             := E_PROGRESS.PROGRESS_PREPARE;
+    _stStationCtrl[_nIndexStation].Cmd      := E_STATION_CTRL.STATION_INIT; // force the station to clear
+    _eState                                 := E_PROGRESS.PROGRESS_PREPARE;
 
     IF (_MessageLevel > E_MessageType.eMessageInfo)
     THEN
-      _stMsg.eType              := E_MessageType.eMessageVerbose;
-      _stMsg.eSubdevice         := e_Subdevice.Process_ProcessCollector_Init;
-      _stMsg.iErrorNumber       := _nIndexStation;
-      _stMsg.sText              := concat(TO_STRING(_stStationCtrl[_nIndexStation].Cmd), ': ');
-      _stMsg.sText              := concat(_stMsg.sText, TO_STRING(_eState));
+      _stMsg.eType                          := E_MessageType.eMessageVerbose;
+      _stMsg.eSubdevice                     := e_Subdevice.Process_ProcessCollector_Init;
+      _stMsg.iErrorNumber                   := _nIndexStation;
+      _stMsg.sText                          := concat(TO_STRING(_stStationCtrl[_nIndexStation].Cmd), ': ');
+      _stMsg.sText                          := concat(_stMsg.sText, TO_STRING(_eState));
       f_MessageSet(_stMsg);
     END_IF
 
   E_PROGRESS.PROGRESS_PREPARE:
-      // check one at a time for completion
-      // the stations are forced to init, this is not a request
-      // so feedback must arrive
-      // if feedback does NOT arrive, check if that station is configured correctly
-      IF (_stStationState[_nIndexStation].State = E_STATION_STATE.STATION_INIT)
-      THEN
+    // check one at a time for completion
+    // the stations are forced to init, this is not a request
+    // so feedback must arrive
+    // if feedback does NOT arrive, check if that station is configured correctly
+    CASE _stStationState[_nIndexStation].State
+    OF
+      E_STATION_STATE.STATION_INIT:
         IF (_nIndexStation < _nStationFirst+1)
         THEN
           // everyone is clean
-          _eCmdOld              :=
-          _eCmd                 := E_PROCESS_CTRL.PROCESS_DISABLE;
-          _nIndexStation        := _nStationFirst;
-          _eState               := E_PROGRESS.PROGRESS_STARTUP;
+          _eCmdOld                          :=
+          _eCmd                             := E_PROCESS_CTRL.PROCESS_DISABLE;
+          _nIndexStation                    := _nStationFirst;
+          _eState                           := E_PROGRESS.PROGRESS_STARTUP;
         ELSE
-          _nIndexStation        := _nIndexStation - 1;
-          _eState               := E_PROGRESS.PROGRESS_BUSY;
+          _nIndexStation                    := _nIndexStation - 1;
+          _eState                           := E_PROGRESS.PROGRESS_BUSY;
         END_IF
-      ELSE
-        _eState                 := E_PROGRESS.PROGRESS_BUSY;
-      END_IF
+
+      E_STATION_STATE.STATION_ERROR_FATAL:
+        _stStationCtrl[_nIndexStation].Cmd  := E_STATION_CTRL.STATION_CTRL_NULL;
+        _eState                             := E_PROGRESS.PROGRESS_ERROR;
+    END_CASE
+
 
   E_PROGRESS.PROGRESS_STARTUP:
     // switch off one at a time
-    _stStationCtrl[_nIndexStation].Cmd  := E_STATION_CTRL.STATION_DISABLE;
-    _eState                             := E_PROGRESS.PROGRESS_CHECK;
+    _stStationCtrl[_nIndexStation].Cmd      := E_STATION_CTRL.STATION_DISABLE;
+    _eState                                 := E_PROGRESS.PROGRESS_CHECK;
 
     IF (_MessageLevel > E_MessageType.eMessageInfo)
     THEN
-      _stMsg.eType              := E_MessageType.eMessageVerbose;
-      _stMsg.eSubdevice         := e_Subdevice.Process_ProcessCollector_Init;
-      _stMsg.iErrorNumber       := _nIndexStation;
-      _stMsg.sText              := concat(TO_STRING(_stStationCtrl[_nIndexStation].Cmd), ': ');
-      _stMsg.sText              := concat(_stMsg.sText, TO_STRING(_eState));
+      _stMsg.eType                          := E_MessageType.eMessageVerbose;
+      _stMsg.eSubdevice                     := e_Subdevice.Process_ProcessCollector_Init;
+      _stMsg.iErrorNumber                   := _nIndexStation;
+      _stMsg.sText                          := concat(TO_STRING(_stStationCtrl[_nIndexStation].Cmd), ': ');
+      _stMsg.sText                          := concat(_stMsg.sText, TO_STRING(_eState));
       f_MessageSet(_stMsg);
     END_IF
 
@@ -908,38 +923,38 @@ OF
     THEN
       IF NOT (_nIndexStation > _nStationLast-1)
       THEN
-        _nIndexStation          := _nIndexStation + 1;
-        _eState                 := E_PROGRESS.PROGRESS_STARTUP;
+        _nIndexStation                      := _nIndexStation + 1;
+        _eState                             := E_PROGRESS.PROGRESS_STARTUP;
 
       ELSE
         // all stations are switched off now
         // signal completion
-        _eState                 := E_PROGRESS.PROGRESS_DONE;
+        _eState                             := E_PROGRESS.PROGRESS_DONE;
 
         // where were I?
         // record some history before writing on my process state
         IF (_MessageLevel > E_MessageType.eMessageInfo)
         THEN
-          _stMsg.eType          := E_MessageType.eMessageVerbose;
-          _stMsg.eSubdevice     := e_Subdevice.Process_ProcessCollector_Init;
-          _stMsg.iErrorNumber   := _nProcessId;
-          _stMsg.sText          := concat('.Clear: ', TO_STRING(_stState.State));
+          _stMsg.eType                      := E_MessageType.eMessageVerbose;
+          _stMsg.eSubdevice                 := e_Subdevice.Process_ProcessCollector_Init;
+          _stMsg.iErrorNumber               := _nProcessId;
+          _stMsg.sText                      := concat('.Clear: ', TO_STRING(_stState.State));
           f_MessageSet(_stMsg);
         END_IF
   
         // clear Cycle() state machine
         // all init done
         // switch to default state
-        _stState.State          := E_PROCESS_STATE.PROCESS_DISABLE;
-        _eStateProgress         := E_PROGRESS.PROGRESS_INIT;
+        _stState.State                      := E_PROCESS_STATE.PROCESS_DISABLE;
+        _eStateProgress                     := E_PROGRESS.PROGRESS_INIT;
   
         IF (_MessageLevel > E_MessageType.eMessageError)
         THEN
           // log init done
-          _stMsg.eType          := E_MessageType.eMessageInfo;
-          _stMsg.eSubdevice     := e_Subdevice.Process_ProcessCollector_Init;
-          _stMsg.iErrorNumber   := _nProcessId;
-          _stMsg.sText          := concat('.Init: ', TO_STRING(_eState));
+          _stMsg.eType                      := E_MessageType.eMessageInfo;
+          _stMsg.eSubdevice                 := e_Subdevice.Process_ProcessCollector_Init;
+          _stMsg.iErrorNumber               := _nProcessId;
+          _stMsg.sText                      := concat('.Init: ', TO_STRING(_eState));
           f_MessageSet(_stMsg);
         END_IF
       END_IF
@@ -1161,7 +1176,15 @@ END_VAR
       <LineId Id="542" Count="2" />
       <LineId Id="1086" Count="0" />
       <LineId Id="545" Count="2" />
-      <LineId Id="560" Count="33" />
+      <LineId Id="560" Count="6" />
+      <LineId Id="1097" Count="0" />
+      <LineId Id="567" Count="12" />
+      <LineId Id="1098" Count="1" />
+      <LineId Id="1101" Count="0" />
+      <LineId Id="1103" Count="2" />
+      <LineId Id="1102" Count="0" />
+      <LineId Id="1100" Count="0" />
+      <LineId Id="580" Count="13" />
       <LineId Id="1072" Count="0" />
       <LineId Id="595" Count="21" />
       <LineId Id="618" Count="440" />
@@ -1170,10 +1193,12 @@ END_VAR
       <LineId Id="519" Count="0" />
     </LineIds>
     <LineIds Name="fb_ProcessCollector.Init">
-      <LineId Id="1" Count="10" />
-      <LineId Id="217" Count="13" />
-      <LineId Id="216" Count="0" />
-      <LineId Id="12" Count="6" />
+      <LineId Id="1" Count="5" />
+      <LineId Id="254" Count="13" />
+      <LineId Id="253" Count="0" />
+      <LineId Id="7" Count="2" />
+      <LineId Id="268" Count="0" />
+      <LineId Id="10" Count="8" />
       <LineId Id="133" Count="0" />
       <LineId Id="19" Count="8" />
       <LineId Id="31" Count="1" />
@@ -1185,11 +1210,15 @@ END_VAR
       <LineId Id="50" Count="7" />
       <LineId Id="137" Count="0" />
       <LineId Id="140" Count="2" />
-      <LineId Id="65" Count="1" />
-      <LineId Id="150" Count="7" />
-      <LineId Id="67" Count="1" />
-      <LineId Id="158" Count="0" />
-      <LineId Id="69" Count="2" />
+      <LineId Id="233" Count="1" />
+      <LineId Id="236" Count="0" />
+      <LineId Id="238" Count="10" />
+      <LineId Id="250" Count="0" />
+      <LineId Id="249" Count="0" />
+      <LineId Id="252" Count="0" />
+      <LineId Id="251" Count="0" />
+      <LineId Id="235" Count="0" />
+      <LineId Id="231" Count="0" />
       <LineId Id="73" Count="1" />
       <LineId Id="143" Count="0" />
       <LineId Id="75" Count="4" />

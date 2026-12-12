@@ -48,6 +48,11 @@ END_VAR
     <Implementation>
       <ST><![CDATA[//-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
+// set message device
+//-----------------------------------------------------------------------------
+_stMsg.eDevice            := e_Device.Conductor + TO_UINT(_nConductor);
+//-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------
 // check pointer and interface
 // set message device identification
 //-----------------------------------------------------------------------------
@@ -252,6 +257,8 @@ OF
             f_MessageSet(_stMsg);
 
             _eStateProgress                   := E_PROGRESS.PROGRESS_ERROR;
+            _stState.ProcessState             := _eStateInstance;
+            _stState.ProcessProgress          := _eStateProgress;
             RETURN;
           END_IF
 
@@ -427,15 +434,16 @@ END_VAR]]></Declaration>
 //-----------------------------------------------------------------------------
 // pointer checks
 //-----------------------------------------------------------------------------
-IF NOT __ISVALIDREF(_stCtrl)
-THEN
-  _eCheck                 := E_INSTANCE_CHECK.INVALID_INSTANCE_CONTROL_REFERENCE;
-  RETURN;
-END_IF
-
 IF NOT __ISVALIDREF(_stState)
 THEN
   _eCheck                 := E_INSTANCE_CHECK.INVALID_INSTANCE_STATE_REFERENCE;
+  RETURN;
+END_IF
+
+IF NOT __ISVALIDREF(_stCtrl)
+THEN
+  _eCheck                 := E_INSTANCE_CHECK.INVALID_INSTANCE_CONTROL_REFERENCE;
+  _stState.ProcessCheck   := _eCheck;
   RETURN;
 END_IF
 
@@ -444,6 +452,7 @@ DO
   IF NOT (_ItfProcessList[_idx] <> 0)
   THEN
     _eCheck               := E_INSTANCE_CHECK.PROCESS_LIST_ITF_INDEX_INVALID;
+    _stState.ProcessCheck := _eCheck;
     RETURN;
   END_IF
 END_FOR
@@ -451,17 +460,12 @@ END_FOR
 IF NOT (_ItfTicketList <> 0)
 THEN
   _eCheck                 := E_INSTANCE_CHECK.TICKET_LIST_ITF_INVALID;
+  _stState.ProcessCheck   := _eCheck;
   RETURN;
 END_IF
 
-//-----------------------------------------------------------------------------
-//-----------------------------------------------------------------------------
-// set message device
-//-----------------------------------------------------------------------------
-_stMsg.eDevice            := e_Device.Conductor + TO_UINT(_nConductor);
-//-----------------------------------------------------------------------------
-//-----------------------------------------------------------------------------
 _eCheck                   := E_INSTANCE_CHECK.CHECK_DONE;
+_stState.ProcessCheck     := _eCheck;
 Check                     := TRUE;
 
 
@@ -554,7 +558,9 @@ END_VAR
       </Set>
     </Property>
     <LineIds Name="fb_ProcessConductor">
-      <LineId Id="1290" Count="205" />
+      <LineId Id="1616" Count="6" />
+      <LineId Id="1292" Count="203" />
+      <LineId Id="1624" Count="1" />
       <LineId Id="1614" Count="0" />
       <LineId Id="1496" Count="8" />
       <LineId Id="1613" Count="0" />
@@ -569,7 +575,20 @@ END_VAR
       <LineId Id="1" Count="11" />
     </LineIds>
     <LineIds Name="fb_ProcessConductor.Check">
-      <LineId Id="1" Count="42" />
+      <LineId Id="1" Count="3" />
+      <LineId Id="45" Count="4" />
+      <LineId Id="44" Count="0" />
+      <LineId Id="5" Count="2" />
+      <LineId Id="50" Count="0" />
+      <LineId Id="8" Count="2" />
+      <LineId Id="17" Count="4" />
+      <LineId Id="51" Count="0" />
+      <LineId Id="22" Count="6" />
+      <LineId Id="52" Count="0" />
+      <LineId Id="29" Count="2" />
+      <LineId Id="39" Count="0" />
+      <LineId Id="53" Count="0" />
+      <LineId Id="40" Count="3" />
     </LineIds>
     <LineIds Name="fb_ProcessConductor.CmdLog">
       <LineId Id="1" Count="9" />

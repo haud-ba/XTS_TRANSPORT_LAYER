@@ -168,7 +168,7 @@ THEN
 
   _stMsg.eType            := E_MessageType.eMessageError;
   _stMsg.eSubdevice       := e_Subdevice.AxisControl;
-  _stMsg.iErrorNumber     := _nErrorIdMover;
+  _stMsg.iErrorNumber     := _nErrorIdPower;
   _stMsg.sText            := 'Axis Error';
   f_MessageSet(_stMsg);
 END_IF

@@ -22,7 +22,7 @@
 FUNCTION_BLOCK ABSTRACT fb_StationCollector
 VAR
   {info ' extend/add enum members to E_INSTANCE as you need them '}
-  _nProcessId     : E_INSTANCE; // whoami
+  _nProcessId         : E_INSTANCE; // whoami
 
   _eCheck             : E_PROCESS_CHECK;
   _nStationCount      : INT;
@@ -386,7 +386,7 @@ END_VAR
       </Get>
     </Property>
     <Method Name="States" Id="{72b2ad5e-1c12-436d-8e96-7c4404b018f2}">
-      <Declaration><![CDATA[METHOD PROTECTED States // cyclic call for collecting XtsStation state masks
+      <Declaration><![CDATA[METHOD PROTECTED States : E_PROGRESS  // cyclic call for collecting XtsStation state masks
 VAR_INST
   _idx    	: UINT;
   _k                    : UINT;
@@ -426,6 +426,7 @@ _nProcessQueue              := 0;   // calc every plc cycle (see below)
 // range checks of _nStationFirst; _nStationLast
 IF NOT Check()
 THEN
+  States                    := E_PROGRESS.PROGRESS_ERROR;
   RETURN;
 END_IF
 
@@ -620,6 +621,7 @@ END_IF
 
 _tonPartsperMinute(IN:= TRUE, PT:= T#60S);
 
+States                      := E_PROGRESS.PROGRESS_WORKING;
 ]]></ST>
       </Implementation>
     </Method>
@@ -781,9 +783,13 @@ To_T_Process      := wtmp;]]></ST>
       <LineId Id="1" Count="1" />
     </LineIds>
     <LineIds Name="fb_StationCollector.States">
-      <LineId Id="1" Count="94" />
+      <LineId Id="1" Count="16" />
+      <LineId Id="213" Count="0" />
+      <LineId Id="18" Count="77" />
       <LineId Id="212" Count="0" />
-      <LineId Id="96" Count="115" />
+      <LineId Id="96" Count="114" />
+      <LineId Id="214" Count="0" />
+      <LineId Id="211" Count="0" />
     </LineIds>
     <LineIds Name="fb_StationCollector.StationCount.Get">
       <LineId Id="1" Count="2" />
